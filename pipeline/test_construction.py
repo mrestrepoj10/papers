@@ -69,6 +69,11 @@ class Construction(unittest.TestCase):
         self.assertEqual(file_under("Lookahead Planning: The Missing Link in Production Control", 10395), "lean")
         self.assertEqual(file_under("Causes of delay in large construction projects", 10395), "pm")
 
+    def test_journal_does_not_pull_work_out_of_its_own_stream(self):
+        title = "Automated semantic segmentation of bridge point cloud based on local descriptor and machine learning"
+        self.assertEqual(file_under(title, 11606, venue=AUTOMATION), "insp")
+        self.assertEqual(file_under(title, venue=AUTOMATION), "scan")
+
     def test_themes_find_work_filed_elsewhere(self):
         self.assertEqual(file_under("Challenges in Line-of-Balance Scheduling"), "lean")
         self.assertEqual(file_under("Semantic Text Classification for Supporting Automated Compliance Checking in Construction"), "code")
@@ -98,6 +103,8 @@ class Construction(unittest.TestCase):
                        "Earned Value Project Management Method and Extensions", "Quantifying schedule risk in construction projects using Bayesian belief networks",
                        "Development of project cost contingency estimation model using risk analysis and fuzzy expert system",
                        "Causes of delay in Iranian oil and gas projects: a root cause analysis",
+                       "Investigation into the performance of oil and gas projects", "Underestimating Costs in Public Works Projects: Error or Lie?",
+                       "Risks, Classification of Estimates, and Contingency Management",
                        "Project success and project team management: Evidence from capital projects in the process industries"],
             OFF_MAP: ["A Conceptual Approach to Cost Forecasting and Financial Planning in Complex Oil and Gas Projects",
                       "Developing a novel artificial intelligence model to estimate the capital cost of mining projects using deep neural network",
@@ -115,6 +122,8 @@ class Construction(unittest.TestCase):
             self.assertEqual(file_under(title, PROJECTS), "pm", title)
         self.assertEqual(file_under("Managing public-private megaprojects: Paradoxes, complexity, and project design", 11939), "ppp")
         self.assertEqual(file_under("Project schedule risk management through building information modelling", BIM), "bim")
+        self.assertEqual(file_under("Life-Cycle-Cost Comparison of Trenchless and Conventional Open-Cut Pipeline Construction Projects", 14138), "cost")
+        self.assertEqual(file_under("Performance of tunnel lining at a hydropower project", 12482), "tunnel")
         self.assertEqual(file_under("Management Thinking in the Earned Value Method System and the Last Planner System", PROJECTS), "lean")
 
     def test_capital_projects_leave_other_fields_out(self):
@@ -130,7 +139,9 @@ class Construction(unittest.TestCase):
                       "Policing L.A.'s Skid Row: Crime and Real Estate Development in Downtown Los Angeles",
                       "The impact of project portfolio management on information technology projects", "House prices and credit constraints",
                       "Enhanced oil recovery by surfactant flooding in offshore reservoirs", "A review of drilling fluids for deep oil wells",
-                      "A fuzzy approach to R&D project portfolio selection", "Health care cost growth and the economic burden on families"]:
+                      "A fuzzy approach to R&D project portfolio selection", "Health care cost growth and the economic burden on families",
+                      "Hospital cost growth after mergers", "Analog front-end design for energy harvesting", "Real estate portfolio optimization with REITs",
+                      "Contingency reserves in power systems with high wind energy", "Infrastructure investment and economic growth in China"]:
             self.assertIsNone(file_under(title), title)
         # in every industry's project management journal, the title must name one that builds
         self.assertEqual(file_under("Governance frameworks for public project development and estimation in Norwegian roads", venue=IJPM), "capital")

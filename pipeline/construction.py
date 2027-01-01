@@ -114,7 +114,7 @@ BROAD = {
 # Performance" (T10395), so these title rules come before the topics.
 # Each rule is (phrase, company, at home): the phrase alone is enough where company
 # is None. Otherwise the title must also match company or, if "at home" is true, the
-# paper must already be in a project or BIM topic or journal. Without that, "modular
+# paper must be in a project or BIM topic, or in such a journal and no other stream. Without that, "modular
 # construction" finds neural networks and "progress monitoring" finds classrooms.
 # The first subject that matches wins.
 _SITE = (r"\b(construction (sites?|projects?|industry|sector|progress|management|engineering|quality|work|works|process(es)?)"
@@ -129,14 +129,18 @@ _SECTOR = (r"\b(construction|infrastructures?|civil engineering|building project
            r"|power (plants?|stations?)|nuclear|wind farms?|airports?|ports?|hospitals?|water|energy|oil|gas|lng|petroleum|petrochemicals?"
            r"|refiner(y|ies)|pipelines?|offshore|process (plants?|industr(y|ies))|industrial (plants?|projects?)|mining|mines?|epcm?"
            r"|megaprojects?|mega[- ]projects?|capital projects?|(large|major)([- ]scale)? (engineering )?projects?|olympics?)\b")
-_DELIVERY = (r"\b(delays?|overruns?|capital costs?|costs?|budget\w*|schedul\w*|performance|productivity|procurement|contract\w*|risk (management|analysis|assessment|allocation)"
-             r"|risks?|uncertaint\w*|feasibility|(economic|investment) (evaluation|assessment|apprais\w*|decisions?)|investments?|valuation|real options?|financ\w*"
-             r"|funding|project (management|control|controls|planning|success|delivery|execution)|front[- ]end|governance|decision[- ]making|complexity"
+_PROJECT = (r"\b(construction|infrastructures?|projects?|megaprojects?|civil engineering|public works|highways?|railways?|rail|bridges?|tunnels?|dams?"
+            r"|(power|nuclear) (power )?(plants?|stations?)|oil sands)\b")
+_SECTOR_PROJECT = (r"\b(construction|infrastructure|building|housing|highway|road|rail|railway|metro|transport|transportation|water|energy|power|nuclear|oil|gas"
+                   r"|petroleum|mining|industrial|engineering|major|large|public|civil|real estate) (\w+ )?(projects?|program(me)?s?)\b")
+_DELIVERY = (r"\b(delays?|overruns?|costs?|budget\w*|schedul\w*|productivity|procurement|contract(s|ors?|ing|ual)?|(project|investment|financial|contract|cost|schedule) risks?"
+             r"|risk (management|allocation)|feasibility|(economic|investment) (evaluation|assessment|apprais\w*|decisions?)|investments?|valuation|real options?"
+             r"|financ\w*|funding|project (management|control|controls|planning|success|delivery|execution|performance)|front[- ]end|governance"
              r"|construction management|engineering,? procurement)\b")
 THEMES = {
     "code": [
         (r"\b(compliance|rules?|codes?|regulations?)([- ]based)?[- ](code[- ]|compliance[- ])?check(ing|er|ers)?\b",
-         r"\b(bim|ifc|building|buildings|construction|housing|aec|infrastructure|bridges?|fire|seismic|design codes?)\b", True),
+         r"\b(bim|ifc|building|buildings|construction|housing|aec|bridges?|fire|seismic|design codes?)\b", True),
         (r"\b(building (codes?|regulations?|permits?|permitting)|(construction|building) (regulatory|safety) (documents?|texts?|requirements?))\b",
          r"\b(automat\w*|digital\w*|bim|ifc|language models?|llms?|nlp|natural language|knowledge graphs?|ontolog\w*|semantic\w*"
          r"|machine-readable|computable|information extraction|deep learning|transformers?)\b", False),
@@ -158,7 +162,7 @@ THEMES = {
          r"|industriali[sz]ed (construction|buildings?|housing|house-?building)|modular (integrated construction|buildings|housing|homes?|home ?building)"
          r"|volumetric (modular|construction)|prefabricated prefinished)\b", None, False),
         (r"\b(modular construction|modular building|prefabricat\w*|preassembl\w*|modulari[sz]ation|design for manufactur\w* and assembly|dfma"
-         r"|precast (concrete )?(components?|elements?|production|plants?|supply))\b", _SITE, True),
+         r"|precast (concrete )?(components? |elements? )?(production|manufactur\w*|plants?|supply|logistics|scheduling))\b", _SITE, True),
     ],
     "lean": [
         (r"\b(lean (construction|project delivery|design and construction|homebuilding)|last planner|takt[- ](time )?(planning|production|control)"
@@ -171,32 +175,35 @@ THEMES = {
     "capital": [
         (r"\b(megaprojects?|mega[- ]projects?|capital (construction |works |investment |improvement )?(projects?|program(me)?s?)|earned (value|schedule)"
          r"|project definition rating)\b", None, False),
-        (r"\b((cost|budget|schedule|time)( and (cost|budget|schedule|time))? (overruns?|escalation|growth)|reference class|optimism bias|strategic misrepresentation"
-         r"|planning fallacy|(cost|project|schedule|time|owner) contingenc(y|ies)|contingency (estimat\w*|allocation|siz\w*|reserves?|funds?|costs?|budgets?)"
-         r"|(cost|schedule)( and (cost|schedule))? risks?|risk[- ]based (cost )?estimat\w*|front[- ]end (planning|loading|engineering|definition|development|design)"
-         r"|stage[- ]gates?|gate(way)? reviews?|pre-?project planning|project (sanction|definition|appraisal))\b", _SECTOR, True),
-        (r"\b((project|program(me)?|megaproject) (governance|assurance)|governance of|project owners?|owner (organi[sz]ations?|capabilit\w+|teams?)"
-         r"|project portfolios?|portfolio (management|governance|selection|optimi[sz]ation)|program(me)? management|business cases?"
-         r"|capital (investments?|expenditures?|budgeting|allocation|planning)|final investment decisions?)\b",
-         r"\b((construction|infrastructure|building|housing|highway|road|rail|railway|metro|transport|transportation|water|energy|power|nuclear|oil|gas|petroleum"
-         r"|mining|industrial|engineering|major|large|public|civil) (\w+ )?(projects?|program(me)?s?|industry|sector|agenc(y|ies)|owners?)|infrastructure|real estate)\b", False),
+        (r"\b((cost|budget|schedule|time|project)( and (cost|budget|schedule|time))? (overruns?|escalation)|cost growth|underestimat\w* costs?|reference class"
+         r"|optimism bias|strategic misrepresentation|planning fallacy|(cost|project|schedule|time|owner) contingenc(y|ies)"
+         r"|contingency (management|estimat\w*|allocation|siz\w*|reserves?|funds?|costs?|budgets?)|(cost|schedule)( and (cost|schedule))? risks?"
+         r"|risk[- ]based (cost )?estimat\w*)\b", _PROJECT, True),
+        (r"\b(front[- ]end (planning|loading|engineering|definition)|stage[- ]gates?|gate(way)? reviews?|pre-?project planning"
+         r"|project (sanction|definition|appraisal))\b", _SECTOR, True),
+        (r"\b((project|program(me)?|megaproject) (governance|assurance)|governance of (\w+ ){0,3}projects|project owners?|owner (organi[sz]ations?|capabilit\w+|teams?)"
+         r"|project portfolios?|program(me)? management|business cases?|capital (investments?|expenditures?|budgeting|allocation|planning)|final investment decisions?)\b",
+         _SECTOR_PROJECT, False),
         (r"\b(oil (and|&) gas|oil sands|upstream|offshore|lng|petroleum|petrochemical|refinery|pipeline|process plants?|power plants?|nuclear( power)?|new nuclear"
          r"|hydropower|hydroelectric|dam|mining|mine|epcm?|process industry|industrial plants?|real estate|property development)"
-         r" ((new )?(construction|development|investment|capital|engineering|epc|build) )?(projects?|megaprojects?)\b", _DELIVERY, False),
+         r" ((new )?(construction|development|investment|capital|engineering|epc|build) )?(projects?|megaprojects?)\b", _DELIVERY, True),
         (r"\breal estate development\b",
          r"\b(risks?|uncertaint\w*|real options?|investment decisions?|decision[- ]making|feasibility|project (management|finance|success)|costs?|procurement)\b", False),
-        (r"\b((transport|transportation|rail|railway|metro|highway|water|energy|public|civil|large|major) )?(infrastructure|public works|major|large engineering) (\w+ )?projects?\b",
+        (r"\b(infrastructure|public works|major|large engineering) (\w+ )?projects?\b",
          r"\b(financ\w*|funding|investments?|apprais\w*|cost[- ]benefit|governance|prioriti[sz]ation|project selection|decision[- ]making|forecast\w*|assurance"
          r"|complexity|front[- ]end|cost (performance|estimat\w*|risk|control)|owners?)\b", False),
     ],
 }
 # Surveys of old buildings use the same words but are conservation, not construction
 HERITAGE = r"\b(heritage|historic\w*|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|church(es)?|cathedrals?|temples?|palaces?)\b"
-# What a theme's own words must not come with. Partnerships, BIM and safety have streams.
+# What a theme's own words must not come with. Partnerships, BIM, safety and life
+# cycle costing have their own streams.
 THEME_NOT = {
     "capital": r"\b(software|information (technology|systems?)|it projects?|erp|(data|web|web usage|process|text|landfill|bitcoin|crypto\w*) mining|(human|social|venture|intellectual) capital"
                r"|new products?|product development|r&d|patients?|aging|ageing|defen[cs]e|weapons?|military|aircraft|spacecraft|nasa|genom\w*"
-               r"|public.{1,3}private|ppps?|pfi|concession\w*|bim|building information|digital twins?|safety|accidents?)\b",
+               r"|public.{1,3}private|ppps?|pfi|concession\w*|bim|building information|digital twins?|safety|accidents?|life[- ]cycle|whole[- ]life"
+               r"|environmental impacts?|ecolog\w*|biodiversity|wildlife|indigenous)\b",
+    "offsite": r"\b(vertical drains?|nano\w*|microfluidic\w*|electrodes?|solar cells?|perovskites?)\b",
 }
 # The map needs a topic number and name for each. OpenAlex's numbers end near 14,500.
 THEME_TOPICS = {
@@ -280,7 +287,8 @@ def theme_sql(w="w"):
     title = f"lower({w}.title)"
     ids = lambda xs: ",".join(map(str, xs))
     home = (f"{w}.topic in ({ids(TOPICS['pm'] + TOPICS['bim'])})"
-            f" or {w}.venue_id in ({ids(j for j, a in JOURNALS.items() if a in ('pm', 'bim'))})")
+            f" or ({w}.venue_id in ({ids(j for j, a in JOURNALS.items() if a in ('pm', 'bim'))})"
+            f" and {w}.topic not in ({ids(t for ts in TOPICS.values() for t in ts)}))")
     out = []
     for k, rules in THEMES.items():
         tests = []
@@ -312,7 +320,11 @@ def topic_sql(w="w"):
     partly = {j: a for j, (a, _) in BROAD_JOURNALS.items()}
     journal_sql = " ".join(f"when {w}.venue_id = {j} then {own[a]}" for j, a in {**JOURNALS, **partly}.items())
     partly_sql = "".join(f" or ({w}.venue_id = {j} and regexp_matches({title}, '{rule}'))" for j, (_, rule) in BROAD_JOURNALS.items())
+    # one quick test first: 320 million works go through this, and few pass it
+    phrases = "|".join([WORKS] + [phrase for rules in THEMES.values() for phrase, _, _ in rules])
     return f"""case
+        when not ({w}.topic in ({every}) or {w}.venue_id in ({ids({**JOURNALS, **BROAD_JOURNALS})})
+                  or regexp_matches({title}, '{phrases}')) then null
         {theme_sql(w)}
         when {w}.topic in ({whole}) then {w}.topic
         {broad_sql}
