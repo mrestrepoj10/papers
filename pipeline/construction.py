@@ -85,6 +85,13 @@ TOPICS = {
     "shm": [10534],
 }
 
+# A topic taken whole, except for titles that match. "Construction Project Management
+# and Performance" also holds the study of projects in general, which construction
+# leans on, and of IT projects, which it does not.
+EXCEPT = {
+    10395: r"\b(software|agile|scrum|erp|enterprise resource planning|information (technology|systems?)|(it|ict) projects?|new product development)\b",
+}
+
 # Construction phrases that are safe to trust in any title
 WORKS = (
     r"\bconstruction (sites?|projects?|industry|sector|workers?|workforce|labou?r|safety|equipment|machinery|robots?"
@@ -133,14 +140,15 @@ _PROJECT = (r"\b(construction|infrastructures?|projects?|megaprojects?|civil eng
             r"|(power|nuclear) (power )?(plants?|stations?)|oil sands)\b")
 _SECTOR_PROJECT = (r"\b(construction|infrastructure|building|housing|highway|road|rail|railway|metro|transport|transportation|water|energy|power|nuclear|oil|gas"
                    r"|petroleum|mining|industrial|engineering|major|large|public|civil|real estate) (\w+ )?(projects?|program(me)?s?)\b")
-_DELIVERY = (r"\b(delays?|overruns?|costs?|budget\w*|schedul\w*|productivity|procurement|contract(s|ors?|ing|ual)?|(project|investment|financial|contract|cost|schedule) risks?"
+_DELIVERY = (r"\b(delays?|overruns?|costs?|budgeting|budget (control|overruns?)|schedul\w*|productivity|procurement|contract(s|ors?|ing|ual)?|(project|investment|financial|contract|cost|schedule) risks?"
              r"|risk (management|allocation)|feasibility|(economic|investment) (evaluation|assessment|apprais\w*|decisions?)|investments?|valuation|real options?"
              r"|financ\w*|funding|project (management|control|controls|planning|success|delivery|execution|performance)|front[- ]end|governance"
              r"|construction management|engineering,? procurement)\b")
 THEMES = {
     "code": [
         (r"\b(compliance|rules?|codes?|regulations?)([- ]based)?[- ](code[- ]|compliance[- ])?check(ing|er|ers)?\b",
-         r"\b(bim|ifc|building|buildings|construction|housing|aec|bridges?|fire|seismic|design codes?)\b", True),
+         r"\b(bim|ifc|building|buildings|in construction|construction (projects?|industry|sector|sites?|safety|quality|regulat\w*|documents?|permits?|codes?|standards?|schedul\w*)"
+         r"|housing|aec|bridges?|fire|seismic|design codes?)\b", True),
         (r"\b(building (codes?|regulations?|permits?|permitting)|(construction|building) (regulatory|safety) (documents?|texts?|requirements?))\b",
          r"\b(automat\w*|digital\w*|bim|ifc|language models?|llms?|nlp|natural language|knowledge graphs?|ontolog\w*|semantic\w*"
          r"|machine-readable|computable|information extraction|deep learning|transformers?)\b", False),
@@ -149,28 +157,29 @@ THEMES = {
     "scan": [
         (r"\b(scan[- ](to|vs)[- ]bim|scan2bim)\b", None, False),
         (r"\b(construction progress|progress (monitoring|tracking|measurement|assessment|estimation|recognition))\b",
-         r"\b(construction (sites?|projects?|progress (monitoring|tracking|measurement|assessment|estimation|recognition))|bim|4d"
-         r"|building information|point clouds?|computer vision|photos?|photographs?|images?|indoor|interior)\b", True),
+         r"\b(construction (sites?|projects?|works?|activit\w*|industry|management|schedul\w*|elements?|progress (monitoring|tracking|measurement|assessment"
+         r"|estimation|recognition))|(building|infrastructure|bridge|highway|road|tunnel|under|in) construction|bim|4d|building information|precast|earthworks?)\b", True),
         (r"\b(as-built|as-is)\b",
-         r"\b(bims?|building information|construction (sites?|projects?|progress)|civil infrastructure|as-planned|as-designed)\b", True),
+         r"\b(bims?|building information|construction (sites?|projects?|progress)|civil infrastructure|bridges?|tunnels?|facilit(y|ies)|point clouds?"
+         r"|(terrestrial|3d|mobile) laser scan\w*)\b", True),
         (r"\b(point clouds?|laser scan\w*|lidar|photogrammetr\w*|videogrammetr\w*|reality capture|gaussian splatting|radiance fields?"
          r"|structure[- ]from[- ]motion|3d reconstruction|(site|daily|construction) (photos?|photographs?|photologs?))\b",
          r"\b(construction (sites?|projects?|progress|monitoring|industry|engineering|management|quality)|bims?|building information)\b", True),
     ],
     "offsite": [
-        (r"\b(off-?site (construction|manufactur\w*|prefabricat\w*|production)|prefabricated (construction|buildings?|housing|houses?|homes?)"
+        (r"\b(off-?site (construction|prefabricat\w*)|prefabricated (construction|buildings?|housing|houses?|homes?)"
          r"|industriali[sz]ed (construction|buildings?|housing|house-?building)|modular (integrated construction|buildings|housing|homes?|home ?building)"
          r"|volumetric (modular|construction)|prefabricated prefinished)\b", None, False),
-        (r"\b(modular construction|modular building|prefabricat\w*|preassembl\w*|modulari[sz]ation|design for manufactur\w* and assembly|dfma"
+        (r"\b(off-?site (production|manufactur\w*)|modular construction|modular building|prefabricat\w*|preassembl\w*|modulari[sz]ation|design for manufactur\w* and assembly|dfma"
          r"|precast (concrete )?(components? |elements? )?(production|manufactur\w*|plants?|supply|logistics|scheduling))\b", _SITE, True),
     ],
     "lean": [
         (r"\b(lean (construction|project delivery|design and construction|homebuilding)|last planner|takt[- ](time )?(planning|production|control)"
          r"|line[- ]of[- ]balance|location[- ]based management system)\b", None, False),
-        (r"\b(lean|takt|look-?ahead|just-in-time|kanban|value stream|pull planning|flowline|linear scheduling|location[- ]based (scheduling|planning|management|control)"
+        (r"\b(lean|takt|look-?ahead (planning|plans?|schedul\w*|process)|just-in-time|kanban|value stream|pull planning|flowline|linear scheduling|location[- ]based (scheduling|planning|management|control)"
          r"|production (planning|control|system design)|work ?flow (reliability|variability)|weekly work plan\w*|repetitive (construction|projects?))\b",
          r"\b(construction (sites?|projects?|industry|sector|management|planning|compan(y|ies)|firms?|workflow|production)|homebuild\w*|housebuild\w*"
-         r"|housing|building projects?|contractors?|infrastructure projects?)\b", True),
+         r"|housing (projects?|construction|production|industry)|(house|residential) construction|building projects?|contractors?|infrastructure projects?)\b", True),
     ],
     "capital": [
         (r"\b(megaprojects?|mega[- ]projects?|capital (construction |works |investment |improvement )?(projects?|program(me)?s?)|earned (value|schedule)"
@@ -195,15 +204,21 @@ THEMES = {
     ],
 }
 # Surveys of old buildings use the same words but are conservation, not construction
-HERITAGE = r"\b(heritage|historic\w*|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|church(es)?|cathedrals?|temples?|palaces?)\b"
+HERITAGE = r"\b(heritage|historic\w*|prehistor\w*|neolithic|(bronze|iron) age|roman|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|castles?|church(es)?|cathedrals?|temples?|palaces?)\b"
 # What a theme's own words must not come with. Partnerships, BIM, safety and life
 # cycle costing have their own streams.
 THEME_NOT = {
-    "capital": r"\b(software|information (technology|systems?)|it projects?|erp|(data|web|web usage|process|text|landfill|bitcoin|crypto\w*) mining|(human|social|venture|intellectual) capital"
-               r"|new products?|product development|r&d|patients?|aging|ageing|defen[cs]e|weapons?|military|aircraft|spacecraft|nasa|genom\w*"
+    "capital": r"\b(software|information (technology|systems?)|it projects?|erp|enterprise resource planning|(data|web|web usage|process|text|landfill|bitcoin|crypto\w*) mining|(human|social|venture|intellectual) capital"
+               r"|audit report|financial statements|safeguards data sheet|project information document|sales tax|new products?|product development|r&d|patients?|aging|ageing|defen[cs]e|weapons?|military|aircraft|spacecraft|nasa|genom\w*"
                r"|public.{1,3}private|ppps?|pfi|concession\w*|bim|building information|digital twins?|safety|accidents?|life[- ]cycle|whole[- ]life"
                r"|environmental impacts?|ecolog\w*|biodiversity|wildlife|indigenous)\b",
     "offsite": r"\b(vertical drains?|nano\w*|microfluidic\w*|electrodes?|solar cells?|perovskites?)\b",
+}
+# ... and when the paper's own topic is not on the map: how these buildings stand up
+# or keep warm is structural and building energy work, which the map leaves out.
+THEME_NOT_OFF_MAP = {
+    "offsite": r"\b(seismic|earthquakes?|aftershocks?|hysteretic|lateral|sway|diaphragms?|shear|buckling|bearing capacity|dynamic analysis|structural (behaviou?r|performance|response|optimi\w*)"
+               r"|member behaviou?r|connections?|joints?|weld\w*|retrofit\w*|refurbish\w*|renovat\w*|thermal\w*|energy (efficien\w*|performance|consumption|saving|plus))\b",
 }
 # The map needs a topic number and name for each. OpenAlex's numbers end near 14,500.
 THEME_TOPICS = {
@@ -246,7 +261,7 @@ BROAD_JOURNALS = {
     196205230: ("capital", _SECTOR),   # Project Management Journal
     112141509: ("bim", WORKS + (
         r"|\b(bims?|ifc|aec|civil engineering|built environment|buildings|building (design|energy|models?|performance|structures?|envelopes?|projects?)"
-        r"|infrastructures?|bridges?|tunnel(s|l?ing)?|shield (machines?|tunnel\w*)|highways?|pavements?|railways?|concrete|excavat\w*|cranes?"
+        r"|(civil|urban|transport\w*|rail\w*|road|bridge|building) (and \w+ )?infrastructures?|infrastructure (projects?|inspection|maintenance|management|assets?)|bridges?|tunnel(s|l?ing)?|shield (machines?|tunnel\w*)|highways?|pavements?|railways?|concrete|excavat\w*|(tower|mobile|crawler|construction) cranes?|crane (operat\w*|simulat\w*|lift\w*|safety)"
         r"|scaffold\w*|dams?|sewers?|construction (activit(y|ies)|work|works|process(es)?|operations?|progress|engineering|materials?|waste|cost"
         r"|documents?|specifications?|planning|quality|plans?|tasks?|vehicles?|scenes?|monitoring|resources?|phase|stage)|in construction)\b")),
 }
@@ -254,7 +269,8 @@ BROAD_JOURNALS = {
 # Where a paper found by journal or phrase goes when none of its own topics is
 # on the map. The first rule its title matches wins.
 TITLE_AREAS = [
-    ("safe", r"\b(safety|accidents?|injur(y|ies)|hazards?|fatalit(y|ies))\b"),
+    ("safe", r"\b(safety|accidents?|injur(y|ies)|hazards?|fatalit(y|ies)|occupational|ergonomic\w*|musculoskeletal|suicid\w*|diseases?|silica|asbestos"
+             r"|heat stress|worker fatigue|(mental|physical) (health|pain)|health (effects?|problems?|risks?|status|and))\b"),
     ("ai", r"\b(neural|deep learning|machine learning|artificial intelligence|computer vision|language models?"
            r"|robots?|robotics?|drones?|uavs?|unmanned aerial)\b"),
     ("bim", r"\b(bim|ifc|building information|digital twins?|ontolog(y|ies)|point clouds?|virtual reality"
@@ -289,6 +305,7 @@ def theme_sql(w="w"):
     home = (f"{w}.topic in ({ids(TOPICS['pm'] + TOPICS['bim'])})"
             f" or ({w}.venue_id in ({ids(j for j, a in JOURNALS.items() if a in ('pm', 'bim'))})"
             f" and {w}.topic not in ({ids(t for ts in TOPICS.values() for t in ts)}))")
+    every = ids(t for t, _ in topic_area())
     out = []
     for k, rules in THEMES.items():
         tests = []
@@ -298,7 +315,9 @@ def theme_sql(w="w"):
                 test += f" and (regexp_matches({title}, '{company}')" + (f" or coalesce({home}, false))" if at_home else ")")
             tests.append(f"({test})")
         never = "|".join(filter(None, (HERITAGE, THEME_NOT.get(k))))
-        out.append(f"when ({' or '.join(tests)}) and not regexp_matches({title}, '{never}') then {THEME_TOPICS[k][0]}")
+        stray = THEME_NOT_OFF_MAP.get(k)
+        stray = f" and ({w}.topic in ({every}) or not regexp_matches({title}, '{stray}'))" if stray else ""
+        out.append(f"when ({' or '.join(tests)}) and not regexp_matches({title}, '{never}'){stray} then {THEME_TOPICS[k][0]}")
     return "\n        ".join(out)
 
 
@@ -310,6 +329,7 @@ def topic_sql(w="w"):
     ids = lambda xs: ",".join(map(str, xs))
     whole = ids(t for ts in TOPICS.values() for t in ts)
     every = ids(t for t, _ in topic_area())
+    unless = "".join(f" and not ({w}.topic = {t} and regexp_matches({title}, '{rule}'))" for t, rule in EXCEPT.items())
     broad = {}
     for rules in BROAD.values():
         for t, rule in rules.items():
@@ -326,9 +346,9 @@ def topic_sql(w="w"):
         when not ({w}.topic in ({every}) or {w}.venue_id in ({ids({**JOURNALS, **BROAD_JOURNALS})})
                   or regexp_matches({title}, '{phrases}')) then null
         {theme_sql(w)}
-        when {w}.topic in ({whole}) then {w}.topic
+        when {w}.topic in ({whole}){unless} then {w}.topic
         {broad_sql}
-        when {w}.venue_id in ({ids(JOURNALS)}) or regexp_matches({title}, '{WORKS}'){partly_sql} then coalesce(
+        when {w}.venue_id in ({ids(JOURNALS)}) or (regexp_matches({title}, '{WORKS}') and not regexp_matches({title}, '{HERITAGE}')){partly_sql} then coalesce(
           list_filter({w}.topics, lambda t: list_contains([{every}], t))[1],
           case {title_sql} {journal_sql} else {own[DEFAULT_AREA]} end)
       end"""

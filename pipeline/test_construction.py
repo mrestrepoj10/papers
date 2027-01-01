@@ -41,6 +41,16 @@ class Construction(unittest.TestCase):
         self.assertIsNone(file_under("The social construction of technology"))
         self.assertIsNone(file_under("Test construction and validation"))
 
+    def test_project_topic_without_it_projects(self):
+        self.assertEqual(file_under("Project Success: A Multidimensional Strategic Concept", PROJECTS), "pm")
+        self.assertIsNone(file_under("Behavioral Competencies of Information Technology Project Managers", PROJECTS))
+        self.assertIsNone(file_under("Agile, Traditional, and Hybrid Approaches to Project Success", PROJECTS))
+        self.assertEqual(file_under("Agile management of construction projects", PROJECTS), "pm")
+
+    def test_phrases_and_their_traps(self):
+        self.assertEqual(file_under("Control effect of occupational hazards in construction project of a smelter"), "safe")
+        self.assertIsNone(file_under("Medieval earthworks: understanding the castle ruins of England"))
+
     def test_journals(self):
         self.assertIsNone(file_under("Detecting rebar with deep learning"))
         self.assertEqual(file_under("Detecting rebar with deep learning", venue=AUTOMATION), "ai")
@@ -78,7 +88,8 @@ class Construction(unittest.TestCase):
         self.assertEqual(file_under("Challenges in Line-of-Balance Scheduling"), "lean")
         self.assertEqual(file_under("Semantic Text Classification for Supporting Automated Compliance Checking in Construction"), "code")
         self.assertEqual(file_under("Automated Construction Progress Measurement Using a 4D Building Information Model and 3D Data"), "scan")
-        self.assertEqual(file_under("Inter-module connections in multi-story modular buildings"), "offsite")
+        self.assertEqual(file_under("Blockchain-Enabled Cash Flow Management System in Modular Construction Projects"), "offsite")
+        self.assertEqual(file_under("Inter-module connections in multi-story modular buildings", BIM), "offsite")
 
     def test_themes_leave_other_fields_out(self):
         for title in ["Modular Construction of Time-Delay Neural Networks for Speech Recognition",
@@ -89,6 +100,13 @@ class Construction(unittest.TestCase):
                       "NLP-Based Automated Compliance Checking of Data Processing Agreements against GDPR",
                       "Progress Monitoring Measures in Mathematics: A Review of the Literature",
                       "Lookahead Planning and Latent Learning in a Classifier System", "Lean mass and bone density in older adults",
+                      "Short-term thermoneutral housing alters glucose metabolism in lean and obese mice",
+                      "An anomalous event detection method for a tunnel look-ahead ground prediction system",
+                      "Construction of a Network Security Compliance Check and Situational Correlation Model",
+                      "Real-Time Cooked Food Image Synthesis and Visual Cooking Progress Monitoring on Edge Devices",
+                      "Stereolithography-Printed Porous Wicks: As-Built Versus As-Designed Performance",
+                      "Off-site Production and On-site Labeling: Market and Welfare Implications of Geographic Indication Washing",
+                      "Seismic risk assessment of steel volumetric modular buildings", "Sustainable retrofitting of large panel prefabricated buildings",
                       "As-built microstructure of laser powder bed fusion Ti-6Al-4V",
                       "A Scan-to-BIM Methodology Applied to Heritage Buildings"]:
             self.assertIsNone(file_under(title), title)
@@ -139,7 +157,8 @@ class Construction(unittest.TestCase):
                       "Policing L.A.'s Skid Row: Crime and Real Estate Development in Downtown Los Angeles",
                       "The impact of project portfolio management on information technology projects", "House prices and credit constraints",
                       "Enhanced oil recovery by surfactant flooding in offshore reservoirs", "A review of drilling fluids for deep oil wells",
-                      "A fuzzy approach to R&D project portfolio selection", "Health care cost growth and the economic burden on families",
+                      "A fuzzy approach to R&D project portfolio selection", "Applying the earned value management to evaluate the efficiency of an enterprise resource planning system",
+                      "Sediment Budget and Sediment Trap efficiency of Baglihar Hydroelectric project Reservoir", "Health care cost growth and the economic burden on families",
                       "Hospital cost growth after mergers", "Analog front-end design for energy harvesting", "Real estate portfolio optimization with REITs",
                       "Contingency reserves in power systems with high wind energy", "Infrastructure investment and economic growth in China"]:
             self.assertIsNone(file_under(title), title)
@@ -151,6 +170,8 @@ class Construction(unittest.TestCase):
     def test_broad_journal_needs_a_construction_title(self):
         self.assertEqual(file_under("Big Data in the construction industry: A review", venue=INFORMATICS), "bim")
         self.assertEqual(file_under("Deep learning for excavator activity recognition", venue=INFORMATICS), "ai")
+        self.assertIsNone(file_under("Twin yard crane scheduling in automated container terminals", venue=INFORMATICS))
+        self.assertIsNone(file_under("Resource prediction for software-defined radio infrastructures", venue=INFORMATICS))
         self.assertIsNone(file_under("Construction of a knowledge graph for machine tool maintenance", venue=INFORMATICS))
 
     def test_short_names_fit(self):
