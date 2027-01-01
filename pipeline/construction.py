@@ -87,7 +87,8 @@ TOPICS = {
 
 # A topic taken whole, except for titles that match. "Construction Project Management
 # and Performance" also holds the study of projects in general, which construction
-# leans on, and of IT projects, which it does not.
+# leans on, and of IT projects, which it does not. Software for building work stays:
+# a title that names some (BUILT) is never excluded.
 EXCEPT = {
     10395: r"\b(software|agile|scrum|erp|enterprise resource planning|information (technology|systems?)|(it|ict) projects?|new product development)\b",
 }
@@ -106,6 +107,8 @@ WIDE = (
     WORKS + r"|\b(construction|contractors?|infrastructures?|highways?|roads?|bridges?|tunnels?|railways?|pavements?"
     r"|scaffold(s|ing)?|excavations?|building sites?)\b"
 )
+
+BUILT = WIDE + r"|\b(buildings?|civil engineering|engineering projects?|(power|nuclear|thermal) (power )?plants?|hydropower|dams?|oil|gas)\b"
 
 # Topics broader than construction -> the title rule a paper must also pass
 BROAD = {
@@ -204,7 +207,7 @@ THEMES = {
     ],
 }
 # Surveys of old buildings use the same words but are conservation, not construction
-HERITAGE = r"\b(heritage|historic\w*|prehistor\w*|neolithic|(bronze|iron) age|roman|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|castles?|church(es)?|cathedrals?|temples?|palaces?)\b"
+HERITAGE = r"\b(heritage|historic|historical (buildings?|cent(er|re)s?|structures?|monuments?)|prehistor\w*|neolithic|(bronze|iron) age|roman|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|castles?|church(es)?|cathedrals?|temples?|palaces?)\b"
 # What a theme's own words must not come with. Partnerships, BIM, safety and life
 # cycle costing have their own streams.
 THEME_NOT = {
@@ -329,7 +332,8 @@ def topic_sql(w="w"):
     ids = lambda xs: ",".join(map(str, xs))
     whole = ids(t for ts in TOPICS.values() for t in ts)
     every = ids(t for t, _ in topic_area())
-    unless = "".join(f" and not ({w}.topic = {t} and regexp_matches({title}, '{rule}'))" for t, rule in EXCEPT.items())
+    unless = "".join(f" and not ({w}.topic = {t} and regexp_matches({title}, '{rule}')"
+                     f" and not regexp_matches({title}, '{BUILT}'))" for t, rule in EXCEPT.items())
     broad = {}
     for rules in BROAD.values():
         for t, rule in rules.items():

@@ -45,7 +45,11 @@ class Construction(unittest.TestCase):
         self.assertEqual(file_under("Project Success: A Multidimensional Strategic Concept", PROJECTS), "pm")
         self.assertIsNone(file_under("Behavioral Competencies of Information Technology Project Managers", PROJECTS))
         self.assertIsNone(file_under("Agile, Traditional, and Hybrid Approaches to Project Success", PROJECTS))
-        self.assertEqual(file_under("Agile management of construction projects", PROJECTS), "pm")
+        self.assertIsNone(file_under("Risk management in software engineering teams", PROJECTS))
+        for title in ["Agile management of construction projects", "Critical Success Factors for Project Management Information System in Construction",
+                      "Knowledge-Based Scheduling Analysis Software for Highway Rehabilitation and Reconstruction Projects",
+                      "On application of P3 software in management of construction program of thermal power plants"]:
+            self.assertEqual(file_under(title, PROJECTS), "pm", title)
 
     def test_phrases_and_their_traps(self):
         self.assertEqual(file_under("Control effect of occupational hazards in construction project of a smelter"), "safe")
