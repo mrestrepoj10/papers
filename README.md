@@ -11,7 +11,7 @@ There is no finished download of this map yet. Build it from the public OpenAlex
 ./start.sh      # http://localhost:4600
 ```
 
-To look at it first, make a preview from about fifteen thousand of the most cited papers. It takes a few minutes and needs no account. Citations are counted only between the papers in the preview, so they are far below the real counts.
+To look at it first, make a preview from about fifteen thousand of the most cited papers. It takes a few minutes and needs no account. OpenAlex gives each network address a small free allowance a day; if it runs out, run the same command the next day and it goes on from there. Citations are counted only between the papers in the preview, so they are far below the real counts.
 
 ```sh
 python3 -m venv .venv && .venv/bin/python -m pip install -r pipeline/requirements.txt

@@ -1,16 +1,22 @@
 """A small construction map from the OpenAlex API, to look at without the full build.
 
 Takes the most cited works of each stream, all time and since 2022, by the same
-rules as the full map (construction.py). That is some fifteen thousand real papers,
-a few minutes and under 300 API requests. No account or key is needed.
+rules as the full map (construction.py). That is some fifteen thousand real papers
+and a few minutes. No account is needed, but OpenAlex gives each network address a
+small free allowance a day, and one preview uses most of it. If it runs out, rerun
+the next day: searches that finished are kept. A free key (openalex.org/settings/api)
+in OPENALEX_API_KEY raises the allowance.
 
 Citations are counted only between the papers in the preview, so the counts are
 far below the real ones. The full build counts citations from all of OpenAlex.
 Everything stays in data/preview, apart from data/raw and data/build.
 
-    .venv/bin/python pipeline/preview.py
+    .venv/bin/python pipeline/preview.py              # fetch what is missing, then build
+    .venv/bin/python pipeline/preview.py --offline    # build from what is already fetched
+    .venv/bin/python pipeline/preview.py --fresh      # fetch everything again
     PAPERS_BUILD=data/preview/data/build PORT=4600 bun server/index.ts
 """
+import argparse
 import datetime
 import json
 import os
@@ -52,6 +58,10 @@ THEME_SEARCHES = [
 ]
 
 
+class AllowanceUsed(Exception):
+    """OpenAlex's free daily allowance for this network address (or key) is spent"""
+
+
 def get(path, **query):
     if os.environ.get("OPENALEX_API_KEY"):
         query["api_key"] = os.environ["OPENALEX_API_KEY"]
@@ -61,8 +71,11 @@ def get(path, **query):
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "papers-map/0.1"}), timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
+            said = e.read(600).decode(errors="replace")
+            if e.code == 429 and "budget" in said.lower():
+                raise AllowanceUsed(said)
             if e.code not in (429, 500, 502, 503, 504) or attempt == 5:
-                raise SystemExit(f"OpenAlex answered {e.code} for {path}: {e.read(300).decode(errors='replace')}")
+                raise SystemExit(f"OpenAlex answered {e.code} for {path}: {said}")
         except OSError as e:
             if attempt == 5:
                 raise SystemExit(f"Could not reach OpenAlex: {e}")
@@ -80,12 +93,12 @@ def requests():
             yield f"primary_topic.id:T{t},title.search:construction", 2
             yield f"primary_topic.id:T{t},title.search:construction,{RECENT}", 1
     for words in THEME_SEARCHES:
-        yield f"title.search:{words}", 5
-        yield f"title.search:{words},{RECENT}", 3
+        yield f"title.search:{words}", 4
+        yield f"title.search:{words},{RECENT}", 2
     for j in construction.JOURNALS:
         yield f"primary_location.source.id:S{j}", 2
     for j in construction.BROAD_JOURNALS:
-        yield f"primary_location.source.id:S{j},title.search:construction|building|infrastructure|BIM", 4
+        yield f"primary_location.source.id:S{j},title.search:construction|building|infrastructure|BIM", 3
 
 
 def tail(url, n=22):
@@ -126,32 +139,54 @@ def write(rows, schema, path):
     pq.write_table(pa.Table.from_pylist([{k: r[k] for k in schema.names} for r in rows], schema), path)
 
 
+def read(raw):
+    """What an earlier run fetched: {id: row}, and the searches it finished"""
+    if not (raw / "searches.json").exists():
+        return {}, []
+    rows = {r["id"]: {**r, "refs": []} for r in pq.read_table(raw / "works/0000.parquet").to_pylist()}
+    for name in ("links", "refs"):
+        for r in pq.read_table(raw / name / "0000.parquet").to_pylist():
+            rows[r["id"]].update(r)
+    return rows, json.loads((raw / "searches.json").read_text())
+
+
 def mirror(raw):
     """The same files as the full mirror has, with only these papers in them."""
-    made_up = {t for t, _ in construction.THEME_TOPICS.values()}     # corpus.py adds these
-    ids = "|".join(f"T{t}" for t, _ in construction.topic_area() if t not in made_up)
-    topics = get("topics", filter=f"openalex:{ids}", **{"per-page": "100"})["results"]
-    keep = ("id", "display_name", "subfield", "field", "updated_date")
-    (raw / "taxonomy" / "topics").mkdir(parents=True)
-    pq.write_table(pa.Table.from_pylist([{k: t.get(k) for k in keep} for t in topics]), raw / "taxonomy/topics/topics.parquet")
-    found = {}
-    asks = list(requests())
-    for n, (what, pages) in enumerate(asks, 1):
-        for page in range(1, pages + 1):
-            got = get("works", filter=what, sort="cited_by_count:desc", select=SELECT, page=str(page), **{"per-page": "100"})["results"]
-            for w in got:
-                if not w.get("is_paratext") and tail(w["id"]):
-                    found[tail(w["id"])] = row(w)
-            time.sleep(0.15)
-            if len(got) < 100:
-                break
-        if n % 10 == 0 or n == len(asks):
-            print(f"  {n} of {len(asks)} searches, {len(found):,} papers", flush=True)
-    rows = list(found.values())
-    write(rows, WORKS, raw / "works/0000.parquet")
-    write([r for r in rows if r["refs"]], REFS, raw / "refs/0000.parquet")
-    write(rows, LINKS, raw / "links/0000.parquet")
-    (raw / "manifest.json").write_text(json.dumps({"entity": "works", "files": [{}]}))
+    found, done = read(raw)
+    asks = [(what, pages) for what, pages in requests() if what not in done]
+    stopped = None
+    try:
+        made_up = {t for t, _ in construction.THEME_TOPICS.values()}     # corpus.py adds these
+        ids = "|".join(f"T{t}" for t, _ in construction.topic_area() if t not in made_up)
+        topics = get("topics", filter=f"openalex:{ids}", **{"per-page": "100"})["results"]
+        keep = ("id", "display_name", "subfield", "field", "updated_date")
+        (raw / "taxonomy" / "topics").mkdir(parents=True, exist_ok=True)
+        pq.write_table(pa.Table.from_pylist([{k: t.get(k) for k in keep} for t in topics]), raw / "taxonomy/topics/topics.parquet")
+        for n, (what, pages) in enumerate(asks, 1):
+            for page in range(1, pages + 1):
+                got = get("works", filter=what, sort="cited_by_count:desc", select=SELECT, page=str(page), **{"per-page": "100"})["results"]
+                for w in got:
+                    if not w.get("is_paratext") and tail(w["id"]):
+                        found[tail(w["id"])] = row(w)
+                time.sleep(0.15)
+                if len(got) < 100:
+                    break
+            done.append(what)
+            if n % 10 == 0 or n == len(asks):
+                print(f"  {n} of {len(asks)} searches, {len(found):,} papers", flush=True)
+    except AllowanceUsed as e:
+        stopped = e
+    if found:
+        rows = list(found.values())
+        write(rows, WORKS, raw / "works/0000.parquet")
+        write([r for r in rows if r["refs"]], REFS, raw / "refs/0000.parquet")
+        write(rows, LINKS, raw / "links/0000.parquet")
+        (raw / "manifest.json").write_text(json.dumps({"entity": "works", "files": [{}]}))
+        (raw / "searches.json").write_text(json.dumps(done, indent=1))
+    if stopped:
+        left = sum(what not in done for what, _ in asks)
+        raise SystemExit(f"{stopped}\n\nOpenAlex's free allowance is used up with {left} of {len(asks)} searches to go. "
+                         f"{len(found):,} papers are kept. Rerun after the reset to go on, or with --offline to build from these.")
 
 
 def build():
@@ -166,10 +201,16 @@ def build():
 
 
 def main():
+    ap = argparse.ArgumentParser(description="A small construction map from the OpenAlex API")
+    ap.add_argument("--fresh", action="store_true", help="fetch everything again")
+    ap.add_argument("--offline", action="store_true", help="build from what is already fetched")
+    args = ap.parse_args()
     raw = HOME / "data" / "raw"
-    shutil.rmtree(raw, ignore_errors=True)
-    print("Reading the most cited construction papers from OpenAlex", flush=True)
-    mirror(raw)
+    if args.fresh:
+        shutil.rmtree(raw, ignore_errors=True)
+    if not args.offline:
+        print("Reading the most cited construction papers from OpenAlex", flush=True)
+        mirror(raw)
     build()
     print(f"\nPreview ready. Start it with\n  PAPERS_BUILD=data/preview/data/build bun server/index.ts")
 
