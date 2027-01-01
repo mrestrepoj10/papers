@@ -102,7 +102,7 @@ def requests():
             yield f"primary_topic.id:T{t},title.search:construction,{RECENT}", 1
     for words in THEME_SEARCHES:
         yield f"title.search:{words}", 3
-        yield f"title.search:{words},{RECENT}", 2
+        yield f"title.search:{words},{RECENT}", 1
     for j in construction.JOURNALS:
         yield f"primary_location.source.id:S{j}", 2
     for j in construction.BROAD_JOURNALS:
