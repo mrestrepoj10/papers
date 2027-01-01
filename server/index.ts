@@ -370,10 +370,10 @@ scan();
 if (!available.size) {
   console.error(`No maps found under ${BUILD}.`);
   if (process.env.PAPERS_BUILD) console.error("Check PAPERS_BUILD or unset it to use data/build.");
-  console.error("Run ./setup.sh --prebuilt for the finished maps or ./setup.sh to build computer science from OpenAlex. See README.md for disk requirements.");
+  console.error("Run ./setup.sh --prebuilt for the finished maps or ./setup.sh to build the construction map from OpenAlex. See README.md for disk requirements.");
   process.exit(1);
 }
-const DEFAULT = process.env.PAPERS_MAP && available.has(process.env.PAPERS_MAP) ? process.env.PAPERS_MAP : available.has("cs") ? "cs" : [...available.keys()][0];
+const DEFAULT = process.env.PAPERS_MAP && available.has(process.env.PAPERS_MAP) ? process.env.PAPERS_MAP : ["construction", "cs"].find((m) => available.has(m)) ?? [...available.keys()][0];
 
 // Maps are loaded on first use and kept. A map rebuilt on disk (bake.py swaps
 // the whole serve directory in at once) is noticed by its meta.json changing

@@ -6,16 +6,17 @@ cd "$(dirname "$0")"
 usage() {
   cat <<'EOF'
 Usage: ./setup.sh --prebuilt [cs|aero|civil|biomed|ee]
-       ./setup.sh [cs|aero|civil|biomed|ee|--all|--download-only]
+       ./setup.sh [construction|cs|aero|civil|biomed|ee|--all|--download-only]
 
 --prebuilt installs all five finished maps (18.15 GB download, 40 GB free)
-or one named map. Use Bun and tar. No GitHub login is needed.
+or one named map. Use Bun and tar. No GitHub login is needed. The
+construction map has no finished download yet, so build it.
 
-Otherwise build computer science by default, one named map, or all five.
+Otherwise build construction by default, one named map, or the original five.
 --download-only prepares the shared OpenAlex mirror without building a map.
 
 The public build needs Python 3.9+ with venv and pip. Allow several hours
-and 100 GB free for computer science or 130 GB for all five. Rerun to resume.
+and 100 GB free for one map or 130 GB for all five. Rerun to resume.
 Set WORKERS to limit parallel downloads and MEMORY to adjust DuckDB's budget.
 EOF
 }
@@ -27,13 +28,16 @@ if [ "${1-}" = --prebuilt ]; then
   if [ "$#" -eq 0 ]; then set -- --all; fi
 fi
 if [ "$#" -gt 1 ]; then usage >&2; exit 2; fi
-case "${1-cs}" in
+case "${1-construction}" in
   -h|--help) usage; exit 0 ;;
   --download-only)
     if $prebuilt; then usage >&2; exit 2; fi
     maps="" ;;
   --all) maps="cs ee biomed civil aero" ;; # largest first to limit peak disk usage during install
-  cs|aero|civil|biomed|ee) maps="${1-cs}" ;;
+  construction)
+    if $prebuilt; then echo "The construction map has no finished download yet. Run ./setup.sh construction to build it." >&2; exit 2; fi
+    maps=construction ;;
+  cs|aero|civil|biomed|ee) maps="$1" ;;
   *) usage >&2; exit 2 ;;
 esac
 
@@ -108,5 +112,5 @@ done
 if [ -n "$maps" ]; then
   echo "Data ready. Run ./start.sh with Bun installed, then open http://localhost:4600"
 else
-  echo "OpenAlex mirror ready. Run ./setup.sh to build the computer science map."
+  echo "OpenAlex mirror ready. Run ./setup.sh to build the construction map."
 fi

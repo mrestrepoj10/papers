@@ -1,3 +1,18 @@
+# Papers for civil engineering construction
+
+A fork of [bddicken/papers](https://github.com/bddicken/papers) that adds a map of civil engineering construction and opens on it. The app, the pipeline and the other maps are Ben Dicken's work.
+
+The map has 16 streams in eight groups: projects and contracts, BIM and digital, AI and automation, safety and failures, ground and tunnels, concrete and reuse, roads and dams, and inspection and monitoring. Construction is spread across OpenAlex's categories, so papers are picked by topic, by journal and by phrases in the title. The choices are in [pipeline/construction.py](pipeline/construction.py), ready to edit.
+
+There is no finished download of this map yet. Build it from the public OpenAlex data, with Python 3.9+, [Bun](https://bun.sh/) and about 100 GB free.
+
+```sh
+./setup.sh      # several hours the first time, then rerun to resume
+./start.sh      # http://localhost:4600
+```
+
+The rest of this page is the original README.
+
 # Papers
 
 Explore 13.6 million computer science papers and 115 million citation links from [OpenAlex](https://openalex.org/). Each stream follows a research area. Newer papers appear higher up, and larger dots have more citations.
@@ -49,7 +64,7 @@ hours and requires Python 3.9+ with `venv`. Choose one command.
 
 ```sh
 ./setup.sh --all            # build all five maps, allow 130 GB free
-./setup.sh                  # build just computer science, allow 100 GB free
+./setup.sh cs               # build just computer science, allow 100 GB free
 ./setup.sh --download-only  # only the shared source data, about 60 GB on disk
 ```
 

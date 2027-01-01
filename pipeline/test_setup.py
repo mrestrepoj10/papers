@@ -147,12 +147,16 @@ esac
         self.assertNotIn("fetch_openalex", ready)
         self.assertNotIn("corpus.py", run("--download-only"))
         self.assertNotIn("corpus.py", run("--all", status=1, FETCH_EXIT="1"))
-        marker = self.root / "data/build/cs/.setup-in-progress"
+        self.assertNotIn("installMaps", run("--prebuilt", "construction", status=2))
+        marker = self.root / "data/build/construction/.setup-in-progress"
         self.assertNotIn("Data ready", run(status=1, CHECK_EXIT="1"))
         self.assertTrue(marker.exists())
-        self.assertIn("corpus.py --name cs", run())
+        default = run()
+        self.assertIn("corpus.py --name construction", default)
+        self.assertIn("--curated construction", default)
         self.assertFalse(marker.exists())
         self.assertIn("--subfield 2202", run("aero"))
+        self.assertIn("corpus.py --name cs", run("cs"))
         all_maps = run("--all")
         self.assertEqual(all_maps.count("fetch_openalex.py --workers 3"), 1)
         for name in ("cs", "aero", "civil", "biomed", "ee"):

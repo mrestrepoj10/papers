@@ -268,9 +268,9 @@ choose **one** setup command. No OpenAlex account, API key or AWS credentials
 are needed.
 
 ```sh
-./setup.sh                  # computer science (default)
+./setup.sh                  # civil engineering construction (default)
 ./setup.sh --all            # computer science and the four engineering maps
-./setup.sh aero             # one map by name: cs, aero, civil, biomed or ee
+./setup.sh aero             # one map by name: construction, cs, aero, civil, biomed or ee
 ./setup.sh --download-only  # just the shared data for custom builds
 ```
 
@@ -337,6 +337,14 @@ The raw mirror covers all of OpenAlex, so another map is only a rebuild:
 .venv/bin/python pipeline/corpus.py --name aero --subfield 2202 --label "Aerospace engineering"
 .venv/bin/python pipeline/layout.py --name aero && .venv/bin/python pipeline/bake.py --name aero
 .venv/bin/python pipeline/lenses.py --name aero
+```
+
+A map can also be picked by hand. `--curated construction` reads its topics,
+journals and title phrases from `pipeline/construction.py`, and
+`pipeline/test_construction.py` checks where they file a paper.
+
+```sh
+pipeline/build.sh construction
 ```
 
 `pipeline/build_more.sh` builds the example engineering maps. The server picks

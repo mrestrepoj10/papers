@@ -74,6 +74,7 @@ GROUP_NAMES = {
 # about the same length, so the menu keeps one width whichever map is open.
 # (The full label, "Civil & structural engineering", is used in sentences.)
 MAP_SHORT = {
+    "construction": "Construction",
     "cs": "Computing",
     "aero": "Aerospace",
     "biomed": "Biomedical",

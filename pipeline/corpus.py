@@ -10,7 +10,9 @@ data/build/<name>/:
 
 The corpus is:
   core     works whose primary OpenAlex topic lies in the chosen field (or the
-           chosen subfields: `--subfield 2202` maps aerospace engineering), plus
+           chosen subfields: `--subfield 2202` maps aerospace engineering;
+           `--curated construction` takes the hand-picked topics, journals and
+           title phrases in construction.py), plus
   adopted  works from other fields that the core leans on: cited by at least
            ADOPT_MIN core papers, which make up at least ADOPT_SHARE of all
            their citations (the EM algorithm, the lasso, information theory...).
@@ -29,6 +31,7 @@ Before anything is ranked, three repairs are applied:
     .venv/bin/python pipeline/corpus.py [--name cs]
 """
 import argparse
+import importlib
 import json
 import os
 import re
@@ -213,6 +216,7 @@ def main():
     ap.add_argument("--name", default="cs")
     ap.add_argument("--field", type=int, default=17, help="OpenAlex field id (17 = Computer Science)")
     ap.add_argument("--subfield", default="", help="map these OpenAlex subfield ids instead of a whole field, e.g. 2202")
+    ap.add_argument("--curated", default="", choices=["", "construction"], help="map a hand-picked set of works, defined in the module of that name")
     ap.add_argument("--label", default="", help="display name of the map")
     ap.add_argument("--memory", default="9GB")
     ap.add_argument("--no-adopt", action="store_true")
@@ -246,7 +250,17 @@ def main():
     # field is mapped with its subfields as the areas; a map of one or more
     # subfields (say, aerospace engineering) uses their topics as the areas.
     # Colour groups for those are worked out from the citations in layout.py.
-    if args.subfield:
+    curated = importlib.import_module(args.curated) if args.curated else None
+    if curated:
+        topic_area = curated.topic_area()
+        known = {t for (t,) in con.execute("select topic from topics").fetchall()}
+        lost = sorted({t for t, _ in topic_area} - known)
+        if lost:
+            raise SystemExit(f"{args.curated}.py uses topics that this OpenAlex snapshot does not have: {lost}")
+        area_defs = [{"id": i, "key": k, "name": name, "short": short} for i, (k, (name, short)) in enumerate(curated.AREAS.items())]
+        label = args.label or curated.LABEL
+        groups = curated.groups()
+    elif args.subfield:
         sfs = [int(x) for x in args.subfield.split(",")]
         rows = con.execute(f"select topic, name, subfield_name from topics where subfield in ({','.join(map(str, sfs))}) order by topic").fetchall()
         area_defs = [{"id": i, "key": f"t{t}", "name": n, "short": short_name(n)} for i, (t, n, _) in enumerate(rows)]
@@ -293,10 +307,12 @@ def main():
                   and w.year between {MIN_YEAR} and {MAX_YEAR}
                   and (w.type::varchar in ({types})
                        or (w.cites >= 10 and w.type::varchar not in ({",".join(repr(t) for t in NOT_PAPERS)})))"""
+    # a curated map can file a work under another topic than its own (construction.py)
+    filed = curated.topic_sql("w") if curated else "w.topic"
     con.execute(f"""
       create or replace table sel as
-      select {cols}, w.topic, w.topic as own_topic, false as adopted, 0 as cs_in
-      from read_parquet(?) w join topic_area ta on ta.topic = w.topic
+      select {cols}, ta.topic, w.topic as own_topic, false as adopted, 0 as cs_in
+      from read_parquet(?) w join topic_area ta on ta.topic = {filed}
       where {quality}""", [works])
     n_core = con.execute("select count(*) from sel").fetchone()[0]
     log(f"core: {n_core:,} papers")

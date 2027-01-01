@@ -1,11 +1,12 @@
 #!/bin/sh
 # Rebuild a map from the local OpenAlex mirror: corpus -> layout -> bake -> lenses.
-#   pipeline/build.sh [cs|aero|civil|biomed|ee]        (default: cs)
+#   pipeline/build.sh [construction|cs|aero|civil|biomed|ee]        (default: construction)
 set -e
 cd "$(dirname "$0")"
-NAME="${1:-cs}"
+NAME="${1:-construction}"
 PY=../.venv/bin/python
 case "$NAME" in
+  construction) set -- --curated construction ;; # topics, journals and title rules in construction.py
   aero)   set -- --subfield 2202 --label "Aerospace engineering" ;;
   civil)  set -- --subfield 2205 --label "Civil & structural engineering" ;;
   biomed) set -- --subfield 2204 --label "Biomedical engineering" ;;
