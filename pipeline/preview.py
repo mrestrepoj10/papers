@@ -46,6 +46,8 @@ SELECT = ("id,doi,title,publication_date,publication_year,language,type,authorsh
           "primary_location,best_oa_location,is_retracted,is_paratext,referenced_works,cited_by_count,fwci")
 RECENT = "from_publication_date:2022-01-01"
 # Title searches that cover THEMES. They fetch too much; the rules there choose.
+# Keep each under 80 characters: OpenAlex ignores a longer one and returns everything.
+# A search costs ten times as much of the daily allowance as a plain list.
 THEME_SEARCHES = [
     '"prefabricated construction"|"offsite construction"|"modular construction"',
     '"prefabricated buildings"|"modular buildings"|"industrialized construction"',
@@ -55,7 +57,13 @@ THEME_SEARCHES = [
     '"building codes"|"building regulations"|"building permit"',
     '"scan-to-BIM"|"construction progress"|"progress monitoring"',
     '"as-built"|"point cloud"|"laser scanning",primary_topic.id:T11006',
+    '"megaprojects"|"capital projects"',
+    '"cost overruns"|"reference class forecasting"|"cost contingency"',
+    '"front-end planning"|"front-end loading"|"earned value"',
+    '"oil and gas projects"|"mining projects"|"petrochemical projects"',
+    '"real estate projects"|"real estate development"',
 ]
+SHARED = {10395, 11006}      # the topics that most of the THEMES are drawn from, so read further down
 
 
 class AllowanceUsed(Exception):
@@ -86,19 +94,19 @@ def requests():
     """(filter, pages of 100), most cited first"""
     for topics in construction.TOPICS.values():
         for t in topics:
-            yield f"primary_topic.id:T{t}", 4
-            yield f"primary_topic.id:T{t},{RECENT}", 2
+            yield f"primary_topic.id:T{t}", 10 if t in SHARED else 4
+            yield f"primary_topic.id:T{t},{RECENT}", 4 if t in SHARED else 2
     for topics in construction.BROAD.values():
         for t in topics:
             yield f"primary_topic.id:T{t},title.search:construction", 2
             yield f"primary_topic.id:T{t},title.search:construction,{RECENT}", 1
     for words in THEME_SEARCHES:
-        yield f"title.search:{words}", 4
+        yield f"title.search:{words}", 3
         yield f"title.search:{words},{RECENT}", 2
     for j in construction.JOURNALS:
         yield f"primary_location.source.id:S{j}", 2
     for j in construction.BROAD_JOURNALS:
-        yield f"primary_location.source.id:S{j},title.search:construction|building|infrastructure|BIM", 3
+        yield f"primary_location.source.id:S{j}", 8
 
 
 def tail(url, n=22):
@@ -140,9 +148,9 @@ def write(rows, schema, path):
 
 
 def read(raw):
-    """What an earlier run fetched: {id: row}, and the searches it finished"""
+    """What an earlier run fetched: {id: row}, and how many pages of each search"""
     if not (raw / "searches.json").exists():
-        return {}, []
+        return {}, {}
     rows = {r["id"]: {**r, "refs": []} for r in pq.read_table(raw / "works/0000.parquet").to_pylist()}
     for name in ("links", "refs"):
         for r in pq.read_table(raw / name / "0000.parquet").to_pylist():
@@ -153,7 +161,7 @@ def read(raw):
 def mirror(raw):
     """The same files as the full mirror has, with only these papers in them."""
     found, done = read(raw)
-    asks = [(what, pages) for what, pages in requests() if what not in done]
+    asks = [(what, pages) for what, pages in requests() if done.get(what, 0) < pages]
     stopped = None
     try:
         made_up = {t for t, _ in construction.THEME_TOPICS.values()}     # corpus.py adds these
@@ -163,15 +171,18 @@ def mirror(raw):
         (raw / "taxonomy" / "topics").mkdir(parents=True, exist_ok=True)
         pq.write_table(pa.Table.from_pylist([{k: t.get(k) for k in keep} for t in topics]), raw / "taxonomy/topics/topics.parquet")
         for n, (what, pages) in enumerate(asks, 1):
-            for page in range(1, pages + 1):
-                got = get("works", filter=what, sort="cited_by_count:desc", select=SELECT, page=str(page), **{"per-page": "100"})["results"]
+            for page in range(done.get(what, 0) + 1, pages + 1):
+                answer = get("works", filter=what, sort="cited_by_count:desc", select=SELECT, page=str(page), **{"per-page": "100"})
+                if answer["meta"]["count"] > 10_000_000:
+                    raise SystemExit(f"OpenAlex ignored this filter and returned everything: {what}")
+                got = answer["results"]
                 for w in got:
                     if not w.get("is_paratext") and tail(w["id"]):
                         found[tail(w["id"])] = row(w)
                 time.sleep(0.15)
                 if len(got) < 100:
                     break
-            done.append(what)
+            done[what] = pages
             if n % 10 == 0 or n == len(asks):
                 print(f"  {n} of {len(asks)} searches, {len(found):,} papers", flush=True)
     except AllowanceUsed as e:
@@ -184,7 +195,7 @@ def mirror(raw):
         (raw / "manifest.json").write_text(json.dumps({"entity": "works", "files": [{}]}))
         (raw / "searches.json").write_text(json.dumps(done, indent=1))
     if stopped:
-        left = sum(what not in done for what, _ in asks)
+        left = sum(done.get(what, 0) < pages for what, pages in asks)
         raise SystemExit(f"{stopped}\n\nOpenAlex's free allowance is used up with {left} of {len(asks)} searches to go. "
                          f"{len(found):,} papers are kept. Rerun after the reset to go on, or with --offline to build from these.")
 

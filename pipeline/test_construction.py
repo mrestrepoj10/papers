@@ -7,7 +7,9 @@ import construction as c
 
 OFF_MAP = 11111      # a topic the map does not have
 BIM = 11006          # "BIM and Construction Integration", where OpenAlex puts most of the THEMES
+PROJECTS = 10395     # "Construction Project Management and Performance"
 JCEM, AUTOMATION, INFORMATICS = 2764777209, 172073041, 112141509
+IJPM = 69872077      # International Journal of Project Management
 
 
 def file_under(title, topic=OFF_MAP, topics=(), venue=None):
@@ -20,7 +22,7 @@ def file_under(title, topic=OFF_MAP, topics=(), venue=None):
 
 class Construction(unittest.TestCase):
     def test_whole_topics_need_no_title_rule(self):
-        self.assertEqual(file_under("Megaprojects and Risk", 10395), "pm")
+        self.assertEqual(file_under("Causes of delay in large construction projects", 10395), "pm")
         self.assertEqual(file_under("Face stability with pressure-balanced shields", 12482), "tunnel")
 
     def test_broad_topics_need_a_construction_title(self):
@@ -85,6 +87,55 @@ class Construction(unittest.TestCase):
                       "As-built microstructure of laser powder bed fusion Ti-6Al-4V",
                       "A Scan-to-BIM Methodology Applied to Heritage Buildings"]:
             self.assertIsNone(file_under(title), title)
+
+    def test_capital_projects(self):
+        # real titles, with the topic OpenAlex gives them
+        for topic, titles in {
+            PROJECTS: ["Megaprojects and Risk: An Anatomy of Ambition", "Industrial Megaprojects: Concepts, Strategies, and Practices for Success",
+                       "How common and how large are cost overruns in transport infrastructure projects?",
+                       "Curbing Optimism Bias and Strategic Misrepresentation in Planning: Reference Class Forecasting in Practice",
+                       "Critical Activities in the Front-End Planning Process", "Analysis of the Front-End Loading of Alberta Mega Oil Sands Projects",
+                       "Earned Value Project Management Method and Extensions", "Quantifying schedule risk in construction projects using Bayesian belief networks",
+                       "Development of project cost contingency estimation model using risk analysis and fuzzy expert system",
+                       "Causes of delay in Iranian oil and gas projects: a root cause analysis",
+                       "Project success and project team management: Evidence from capital projects in the process industries"],
+            OFF_MAP: ["A Conceptual Approach to Cost Forecasting and Financial Planning in Complex Oil and Gas Projects",
+                      "Developing a novel artificial intelligence model to estimate the capital cost of mining projects using deep neural network",
+                      "Real options in metal mining project valuation: Review of literature", "Real options in real estate development",
+                      "An analytic network process for risks assessment in commercial real estate development",
+                      "Cost Overruns and Demand Shortfalls in Urban Rail and Other Infrastructure"],
+        }.items():
+            for title in titles:
+                self.assertEqual(file_under(title, topic), "capital", title)
+
+    def test_running_the_work_is_not_capital_projects(self):
+        for title in ["Causes of delay in large construction projects", "Critical success factors for construction projects",
+                      "Factors affecting construction labour productivity", "Project portfolio management in practice and in context",
+                      "The relationship between project governance and project success"]:
+            self.assertEqual(file_under(title, PROJECTS), "pm", title)
+        self.assertEqual(file_under("Managing public-private megaprojects: Paradoxes, complexity, and project design", 11939), "ppp")
+        self.assertEqual(file_under("Project schedule risk management through building information modelling", BIM), "bim")
+        self.assertEqual(file_under("Management Thinking in the Earned Value Method System and the Last Planner System", PROJECTS), "lean")
+
+    def test_capital_projects_leave_other_fields_out(self):
+        for title in ["The Human Capital Project", "Banks versus Venture Capital: Project Evaluation, Screening, and Expropriation",
+                      "How large are software cost overruns? A review of the 1994 CHAOS report", "Stage-gate systems: A new tool for managing new products",
+                      "A biochemical approach to the problem of aging: Megaproject on membrane-penetrating ions",
+                      "Low-cost contingency management for treating cocaine- and opioid-abusing methadone patients",
+                      "DELIVER! - An educational software game for teaching Earned Value Management",
+                      "Oil and Gas Projects in the Western Amazon: Threats to Wilderness, Biodiversity, and Indigenous Peoples",
+                      "Why do some communities resist mining projects while others do not?", "The Role of Domain Knowledge in a Large Scale Data Mining Project",
+                      "PM2: A Process Mining Project Methodology", "Effects of Mine Development on Woodland Caribou Distribution",
+                      "Employment Subcenters and Subsequent Real Estate Development in Suburban Chicago",
+                      "Policing L.A.'s Skid Row: Crime and Real Estate Development in Downtown Los Angeles",
+                      "The impact of project portfolio management on information technology projects", "House prices and credit constraints",
+                      "Enhanced oil recovery by surfactant flooding in offshore reservoirs", "A review of drilling fluids for deep oil wells",
+                      "A fuzzy approach to R&D project portfolio selection", "Health care cost growth and the economic burden on families"]:
+            self.assertIsNone(file_under(title), title)
+        # in every industry's project management journal, the title must name one that builds
+        self.assertEqual(file_under("Governance frameworks for public project development and estimation in Norwegian roads", venue=IJPM), "capital")
+        self.assertIsNone(file_under("Leadership styles of project managers", venue=IJPM))
+        self.assertIsNone(file_under("Agile teams and trust in software projects", venue=IJPM))
 
     def test_broad_journal_needs_a_construction_title(self):
         self.assertEqual(file_under("Big Data in the construction industry: A review", venue=INFORMATICS), "bim")

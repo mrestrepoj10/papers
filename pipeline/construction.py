@@ -5,8 +5,8 @@ management science, site safety under safety research, BIM under building, and
 tunnels and pavements under civil engineering. So this map is picked by hand
 instead of by subfield. A work is on it if any of these holds, tried in order:
 
-  1. its title is about one of four subjects that OpenAlex has no topic for,
-     such as offsite construction (THEMES);
+  1. its title is about one of five subjects that OpenAlex has no topic for,
+     such as capital projects or offsite construction (THEMES);
   2. its primary topic is one of ours (TOPICS);
   3. its primary topic is broader than construction, such as occupational
      safety in every industry, and its title says it is about construction
@@ -33,7 +33,8 @@ LABEL = "Civil engineering construction"
 
 # key -> (display name, short name drawn on the map)
 AREAS = {
-    "pm": ("Project Delivery & Controls", "Project Delivery"),
+    "pm": ("Project Delivery & Performance", "Project Delivery"),
+    "capital": ("Capital Projects & Controls", "Capital Projects"),
     "lean": ("Lean & Production Planning", "Lean & Planning"),
     "ppp": ("Contracts & Public-Private Partnerships", "Contracts & PPP"),
     "cost": ("Whole-Life Cost", "Whole-Life Cost"),
@@ -58,7 +59,7 @@ AREA_KEYS = list(AREAS)
 
 # Eight colour groups, as on the computer science map (see areas.py)
 GROUPS = {
-    "projects": ("Projects & Contracts", ["pm", "lean", "ppp", "cost"]),
+    "projects": ("Projects & Contracts", ["pm", "capital", "lean", "ppp", "cost"]),
     "digital": ("BIM & Digital", ["bim", "code", "scan"]),
     "automation": ("Automation & Offsite", ["ai", "print", "offsite"]),
     "safety": ("Safety & Failures", ["safe", "fail"]),
@@ -89,8 +90,8 @@ WORKS = (
     r"\bconstruction (sites?|projects?|industry|sector|workers?|workforce|labou?r|safety|equipment|machinery|robots?"
     r"|robotics|automation|management|managers?|compan(y|ies)|firms?|contracts?|contractors?|claims?|disputes?|delays?"
     r"|schedul(e|es|ing)|productivity|accidents?|logistics|supply chains?|informatics|digital twins?)\b"
-    r"|\b(building information model(s|ing|ling)?|civil infrastructure|infrastructure projects?|megaprojects?"
-    r"|capital projects?|earthmoving|earthworks?|tower cranes?|highway work zones?|advanced work packag(e|es|ing)"
+    r"|\b(building information model(s|ing|ling)?|civil infrastructure|infrastructure projects?|megaprojects|megaproject (management|delivery|performance)"
+    r"|(for|in|of|on|public|major|large|construction|infrastructure|industrial|transportation) capital projects?|earthmoving|earthworks?|tower cranes?|highway work zones?|advanced work packag(e|es|ing)"
     r"|industry foundation classes)\b"
 )
 # Enough in a topic that is already close to construction
@@ -109,7 +110,8 @@ BROAD = {
 }
 
 # Subjects with no OpenAlex topic of their own. Most of this work sits in "BIM and
-# Construction Integration" (T11006), so these title rules come before the topics.
+# Construction Integration" (T11006) or "Construction Project Management and
+# Performance" (T10395), so these title rules come before the topics.
 # Each rule is (phrase, company, at home): the phrase alone is enough where company
 # is None. Otherwise the title must also match company or, if "at home" is true, the
 # paper must already be in a project or BIM topic or journal. Without that, "modular
@@ -117,6 +119,20 @@ BROAD = {
 # The first subject that matches wins.
 _SITE = (r"\b(construction (sites?|projects?|industry|sector|progress|management|engineering|quality|work|works|process(es)?)"
          r"|buildings|housing|residential|high-rise|bim|building information|contractors?|infrastructure|civil engineering)\b")
+# Capital projects: how large physical investments are decided, funded, forecast and
+# controlled, in any sector that builds. "Project Delivery" keeps how the work is
+# run: delays, productivity, contractors, teams and success factors. Oil and gas,
+# mining, power and real estate papers belong only when they are about a project,
+# so those need a word about delivering one (_DELIVERY).
+_SECTOR = (r"\b(construction|infrastructures?|civil engineering|building projects?|housing|real estate|property development|public works"
+           r"|highways?|roads?|rail|railways?|railroads?|metro|transport|transportation|tunnels?|bridges?|dams?|hydropower|hydroelectric"
+           r"|power (plants?|stations?)|nuclear|wind farms?|airports?|ports?|hospitals?|water|energy|oil|gas|lng|petroleum|petrochemicals?"
+           r"|refiner(y|ies)|pipelines?|offshore|process (plants?|industr(y|ies))|industrial (plants?|projects?)|mining|mines?|epcm?"
+           r"|megaprojects?|mega[- ]projects?|capital projects?|(large|major)([- ]scale)? (engineering )?projects?|olympics?)\b")
+_DELIVERY = (r"\b(delays?|overruns?|capital costs?|costs?|budget\w*|schedul\w*|performance|productivity|procurement|contract\w*|risk (management|analysis|assessment|allocation)"
+             r"|risks?|uncertaint\w*|feasibility|(economic|investment) (evaluation|assessment|apprais\w*|decisions?)|investments?|valuation|real options?|financ\w*"
+             r"|funding|project (management|control|controls|planning|success|delivery|execution)|front[- ]end|governance|decision[- ]making|complexity"
+             r"|construction management|engineering,? procurement)\b")
 THEMES = {
     "code": [
         (r"\b(compliance|rules?|codes?|regulations?)([- ]based)?[- ](code[- ]|compliance[- ])?check(ing|er|ers)?\b",
@@ -152,15 +168,43 @@ THEMES = {
          r"\b(construction (sites?|projects?|industry|sector|management|planning|compan(y|ies)|firms?|workflow|production)|homebuild\w*|housebuild\w*"
          r"|housing|building projects?|contractors?|infrastructure projects?)\b", True),
     ],
+    "capital": [
+        (r"\b(megaprojects?|mega[- ]projects?|capital (construction |works |investment |improvement )?(projects?|program(me)?s?)|earned (value|schedule)"
+         r"|project definition rating)\b", None, False),
+        (r"\b((cost|budget|schedule|time)( and (cost|budget|schedule|time))? (overruns?|escalation|growth)|reference class|optimism bias|strategic misrepresentation"
+         r"|planning fallacy|(cost|project|schedule|time|owner) contingenc(y|ies)|contingency (estimat\w*|allocation|siz\w*|reserves?|funds?|costs?|budgets?)"
+         r"|(cost|schedule)( and (cost|schedule))? risks?|risk[- ]based (cost )?estimat\w*|front[- ]end (planning|loading|engineering|definition|development|design)"
+         r"|stage[- ]gates?|gate(way)? reviews?|pre-?project planning|project (sanction|definition|appraisal))\b", _SECTOR, True),
+        (r"\b((project|program(me)?|megaproject) (governance|assurance)|governance of|project owners?|owner (organi[sz]ations?|capabilit\w+|teams?)"
+         r"|project portfolios?|portfolio (management|governance|selection|optimi[sz]ation)|program(me)? management|business cases?"
+         r"|capital (investments?|expenditures?|budgeting|allocation|planning)|final investment decisions?)\b",
+         r"\b((construction|infrastructure|building|housing|highway|road|rail|railway|metro|transport|transportation|water|energy|power|nuclear|oil|gas|petroleum"
+         r"|mining|industrial|engineering|major|large|public|civil) (\w+ )?(projects?|program(me)?s?|industry|sector|agenc(y|ies)|owners?)|infrastructure|real estate)\b", False),
+        (r"\b(oil (and|&) gas|oil sands|upstream|offshore|lng|petroleum|petrochemical|refinery|pipeline|process plants?|power plants?|nuclear( power)?|new nuclear"
+         r"|hydropower|hydroelectric|dam|mining|mine|epcm?|process industry|industrial plants?|real estate|property development)"
+         r" ((new )?(construction|development|investment|capital|engineering|epc|build) )?(projects?|megaprojects?)\b", _DELIVERY, False),
+        (r"\breal estate development\b",
+         r"\b(risks?|uncertaint\w*|real options?|investment decisions?|decision[- ]making|feasibility|project (management|finance|success)|costs?|procurement)\b", False),
+        (r"\b((transport|transportation|rail|railway|metro|highway|water|energy|public|civil|large|major) )?(infrastructure|public works|major|large engineering) (\w+ )?projects?\b",
+         r"\b(financ\w*|funding|investments?|apprais\w*|cost[- ]benefit|governance|prioriti[sz]ation|project selection|decision[- ]making|forecast\w*|assurance"
+         r"|complexity|front[- ]end|cost (performance|estimat\w*|risk|control)|owners?)\b", False),
+    ],
 }
 # Surveys of old buildings use the same words but are conservation, not construction
 HERITAGE = r"\b(heritage|historic\w*|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|church(es)?|cathedrals?|temples?|palaces?)\b"
+# What a theme's own words must not come with. Partnerships, BIM and safety have streams.
+THEME_NOT = {
+    "capital": r"\b(software|information (technology|systems?)|it projects?|erp|(data|web|web usage|process|text|landfill|bitcoin|crypto\w*) mining|(human|social|venture|intellectual) capital"
+               r"|new products?|product development|r&d|patients?|aging|ageing|defen[cs]e|weapons?|military|aircraft|spacecraft|nasa|genom\w*"
+               r"|public.{1,3}private|ppps?|pfi|concession\w*|bim|building information|digital twins?|safety|accidents?)\b",
+}
 # The map needs a topic number and name for each. OpenAlex's numbers end near 14,500.
 THEME_TOPICS = {
     "code": (900001, "Compliance and Rule Checking"),
     "scan": (900002, "Scan-to-BIM and Progress Tracking"),
     "offsite": (900003, "Prefabrication and Industrialized Building"),
     "lean": (900004, "Last Planner, Takt and Flow"),
+    "capital": (900005, "Cost Risk, Front-End Planning and Governance"),
 }
 
 # OpenAlex source id -> stream for a paper that no topic or title rule places
@@ -188,7 +232,11 @@ JOURNALS = {
 # Journals that are partly about construction -> (stream, title rule).
 # Advanced Engineering Informatics also covers factories and machines, where
 # "construction" usually means building a knowledge graph.
+# The two project management journals cover every industry, so a paper there needs
+# a sector that builds in its title.
 BROAD_JOURNALS = {
+    69872077: ("capital", _SECTOR),    # International Journal of Project Management
+    196205230: ("capital", _SECTOR),   # Project Management Journal
     112141509: ("bim", WORKS + (
         r"|\b(bims?|ifc|aec|civil engineering|built environment|buildings|building (design|energy|models?|performance|structures?|envelopes?|projects?)"
         r"|infrastructures?|bridges?|tunnel(s|l?ing)?|shield (machines?|tunnel\w*)|highways?|pavements?|railways?|concrete|excavat\w*|cranes?"
@@ -241,7 +289,8 @@ def theme_sql(w="w"):
             if company:
                 test += f" and (regexp_matches({title}, '{company}')" + (f" or coalesce({home}, false))" if at_home else ")")
             tests.append(f"({test})")
-        out.append(f"when ({' or '.join(tests)}) and not regexp_matches({title}, '{HERITAGE}') then {THEME_TOPICS[k][0]}")
+        never = "|".join(filter(None, (HERITAGE, THEME_NOT.get(k))))
+        out.append(f"when ({' or '.join(tests)}) and not regexp_matches({title}, '{never}') then {THEME_TOPICS[k][0]}")
     return "\n        ".join(out)
 
 
