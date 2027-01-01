@@ -55,9 +55,11 @@ export interface LensAxis {
 }
 const CAPTION: Partial<Record<LensId, string>> = { cites: "citations", now: "citations, last 3 years", life: "how far into its life half its citations came" };
 
-/** Whether the map is read by its colour groups: it has more streams than computer science's 18, seen from afar, with more than one group shown. */
+/** More streams than this (computer science has 18) are too many to name at once. */
+const MANY_STREAMS = 18;
+/** Whether the map is read by its colour groups: it has many streams, seen from afar, with more than one group shown. */
 const namedByGroup = (bands: Bands, zoom: number, mask: number) =>
-  bands.areas.length > 18 && zoom < 2.4 && new Set(bands.areas.filter((a) => (mask >> a.slot) & 1).map((a) => a.slot)).size > 1;
+  bands.areas.length > MANY_STREAMS && zoom < 2.4 && new Set(bands.areas.filter((a) => (mask >> a.slot) & 1).map((a) => a.slot)).size > 1;
 
 const short = (n: number) =>
   n < 1000 ? String(Math.round(n)) : n < 1_000_000 ? (n / 1000).toFixed(n < 10_000 && n % 1000 ? 1 : 0).replace(/\.0$/, "") + "K" : (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
@@ -755,6 +757,11 @@ export function drawOverlay(
     }
   }
 
+  // On a map of many streams their names come first and the titles fit around
+  // them: a name has one place, a title has eight. Topic names, close up, wait.
+  const namesFirst = !!bands && bands.areas.length > MANY_STREAMS && o.showTopics <= 0.05;
+  if (namesFirst) drawStreamNames();
+
   if (o.labels) {
     const limit = Math.max(0, (w < 700 ? 6 : MAX_TITLES) - (o.selected ? 1 : 0));
     const all = o.candidates.filter((p) => p.pid !== o.selected?.pid); // most cited first
@@ -779,9 +786,9 @@ export function drawOverlay(
         if (fade < 1) animating = true;
       }
     });
-    drawStreamNames();
+    if (!namesFirst) drawStreamNames();
     o.state.shown = next;
-  } else drawStreamNames();
+  } else if (!namesFirst) drawStreamNames();
   // a masked lens draws each row only as far left as it is complete: say so where the papers stop
   if (o.lens?.fog && o.lens.axes.length === 1) {
     const f = o.lens.fog;
