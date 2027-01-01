@@ -3,15 +3,18 @@
 OpenAlex has no single field for construction. Project delivery sits under
 management science, site safety under safety research, BIM under building, and
 tunnels and pavements under civil engineering. So this map is picked by hand
-instead of by subfield. A work is on it if any of these holds:
+instead of by subfield. A work is on it if any of these holds, tried in order:
 
-  1. its primary topic is one of ours (TOPICS);
-  2. its primary topic is broader than construction, such as occupational
+  1. its title is about one of four subjects that OpenAlex has no topic for,
+     such as offsite construction (THEMES);
+  2. its primary topic is one of ours (TOPICS);
+  3. its primary topic is broader than construction, such as occupational
      safety in every industry, and its title says it is about construction
      (BROAD);
-  3. it appeared in a construction journal (JOURNALS), or its title uses a
-     construction phrase (WORKS), whatever topic OpenAlex gave it. That is how
-     work on AI, ontologies or contracts filed elsewhere is found.
+  4. it appeared in a construction journal (JOURNALS, and BROAD_JOURNALS for
+     one that needs a construction title too), or its title uses a construction
+     phrase (WORKS), whatever topic OpenAlex gave it. That is how work on AI,
+     ontologies or contracts filed elsewhere is found.
 
 corpus.py then adopts outside papers that these lean on, as for every map.
 
@@ -31,11 +34,15 @@ LABEL = "Civil engineering construction"
 # key -> (display name, short name drawn on the map)
 AREAS = {
     "pm": ("Project Delivery & Controls", "Project Delivery"),
+    "lean": ("Lean & Production Planning", "Lean & Planning"),
     "ppp": ("Contracts & Public-Private Partnerships", "Contracts & PPP"),
     "cost": ("Whole-Life Cost", "Whole-Life Cost"),
     "bim": ("BIM, Digital Twins & Ontologies", "BIM & Digital Twins"),
+    "code": ("Automated Code Checking", "Code Checking"),
+    "scan": ("Reality Capture & Progress Monitoring", "Reality Capture"),
     "ai": ("AI, Vision & Robotics on Site", "AI & Robotics"),
     "print": ("3D Concrete Printing", "3D Printing"),
+    "offsite": ("Offsite & Modular Construction", "Offsite & Modular"),
     "safe": ("Site Safety & Health", "Site Safety"),
     "fail": ("Failures, Defects & Temporary Works", "Failures & Defects"),
     "ground": ("Ground Improvement, Slopes & Excavations", "Ground Works"),
@@ -51,9 +58,9 @@ AREA_KEYS = list(AREAS)
 
 # Eight colour groups, as on the computer science map (see areas.py)
 GROUPS = {
-    "projects": ("Projects & Contracts", ["pm", "ppp", "cost"]),
-    "digital": ("BIM & Digital", ["bim"]),
-    "automation": ("AI & Automation", ["ai", "print"]),
+    "projects": ("Projects & Contracts", ["pm", "lean", "ppp", "cost"]),
+    "digital": ("BIM & Digital", ["bim", "code", "scan"]),
+    "automation": ("Automation & Offsite", ["ai", "print", "offsite"]),
     "safety": ("Safety & Failures", ["safe", "fail"]),
     "ground": ("Ground & Tunnels", ["ground", "tunnel"]),
     "concrete": ("Concrete & Reuse", ["durab", "waste"]),
@@ -84,7 +91,7 @@ WORKS = (
     r"|schedul(e|es|ing)|productivity|accidents?|logistics|supply chains?|informatics|digital twins?)\b"
     r"|\b(building information model(s|ing|ling)?|civil infrastructure|infrastructure projects?|megaprojects?"
     r"|capital projects?|earthmoving|earthworks?|tower cranes?|highway work zones?|advanced work packag(e|es|ing)"
-    r"|modular construction|industry foundation classes)\b"
+    r"|industry foundation classes)\b"
 )
 # Enough in a topic that is already close to construction
 WIDE = (
@@ -99,6 +106,61 @@ BROAD = {
     "safe": {10809: WIDE},                # occupational health and safety
     "bim": {10215: WORKS, 10763: WORKS},  # ontologies; digital transformation in industry
     "ai": {10036: WORKS, 10191: WORKS},   # neural networks for vision; robots and localization
+}
+
+# Subjects with no OpenAlex topic of their own. Most of this work sits in "BIM and
+# Construction Integration" (T11006), so these title rules come before the topics.
+# Each rule is (phrase, company, at home): the phrase alone is enough where company
+# is None. Otherwise the title must also match company or, if "at home" is true, the
+# paper must already be in a project or BIM topic or journal. Without that, "modular
+# construction" finds neural networks and "progress monitoring" finds classrooms.
+# The first subject that matches wins.
+_SITE = (r"\b(construction (sites?|projects?|industry|sector|progress|management|engineering|quality|work|works|process(es)?)"
+         r"|buildings|housing|residential|high-rise|bim|building information|contractors?|infrastructure|civil engineering)\b")
+THEMES = {
+    "code": [
+        (r"\b(compliance|rules?|codes?|regulations?)([- ]based)?[- ](code[- ]|compliance[- ])?check(ing|er|ers)?\b",
+         r"\b(bim|ifc|building|buildings|construction|housing|aec|infrastructure|bridges?|fire|seismic|design codes?)\b", True),
+        (r"\b(building (codes?|regulations?|permits?|permitting)|(construction|building) (regulatory|safety) (documents?|texts?|requirements?))\b",
+         r"\b(automat\w*|digital\w*|bim|ifc|language models?|llms?|nlp|natural language|knowledge graphs?|ontolog\w*|semantic\w*"
+         r"|machine-readable|computable|information extraction|deep learning|transformers?)\b", False),
+        (r"\bbim[- ](based )?(model|code|rule)[- ]checking\b", None, False),
+    ],
+    "scan": [
+        (r"\b(scan[- ](to|vs)[- ]bim|scan2bim)\b", None, False),
+        (r"\b(construction progress|progress (monitoring|tracking|measurement|assessment|estimation|recognition))\b",
+         r"\b(construction (sites?|projects?|progress (monitoring|tracking|measurement|assessment|estimation|recognition))|bim|4d"
+         r"|building information|point clouds?|computer vision|photos?|photographs?|images?|indoor|interior)\b", True),
+        (r"\b(as-built|as-is)\b",
+         r"\b(bims?|building information|construction (sites?|projects?|progress)|civil infrastructure|as-planned|as-designed)\b", True),
+        (r"\b(point clouds?|laser scan\w*|lidar|photogrammetr\w*|videogrammetr\w*|reality capture|gaussian splatting|radiance fields?"
+         r"|structure[- ]from[- ]motion|3d reconstruction|(site|daily|construction) (photos?|photographs?|photologs?))\b",
+         r"\b(construction (sites?|projects?|progress|monitoring|industry|engineering|management|quality)|bims?|building information)\b", True),
+    ],
+    "offsite": [
+        (r"\b(off-?site (construction|manufactur\w*|prefabricat\w*|production)|prefabricated (construction|buildings?|housing|houses?|homes?)"
+         r"|industriali[sz]ed (construction|buildings?|housing|house-?building)|modular (integrated construction|buildings|housing|homes?|home ?building)"
+         r"|volumetric (modular|construction)|prefabricated prefinished)\b", None, False),
+        (r"\b(modular construction|modular building|prefabricat\w*|preassembl\w*|modulari[sz]ation|design for manufactur\w* and assembly|dfma"
+         r"|precast (concrete )?(components?|elements?|production|plants?|supply))\b", _SITE, True),
+    ],
+    "lean": [
+        (r"\b(lean (construction|project delivery|design and construction|homebuilding)|last planner|takt[- ](time )?(planning|production|control)"
+         r"|line[- ]of[- ]balance|location[- ]based management system)\b", None, False),
+        (r"\b(lean|takt|look-?ahead|just-in-time|kanban|value stream|pull planning|flowline|linear scheduling|location[- ]based (scheduling|planning|management|control)"
+         r"|production (planning|control|system design)|work ?flow (reliability|variability)|weekly work plan\w*|repetitive (construction|projects?))\b",
+         r"\b(construction (sites?|projects?|industry|sector|management|planning|compan(y|ies)|firms?|workflow|production)|homebuild\w*|housebuild\w*"
+         r"|housing|building projects?|contractors?|infrastructure projects?)\b", True),
+    ],
+}
+# Surveys of old buildings use the same words but are conservation, not construction
+HERITAGE = r"\b(heritage|historic\w*|hbim|h-bim|archaeolog\w*|monuments?|ancient|medieval|church(es)?|cathedrals?|temples?|palaces?)\b"
+# The map needs a topic number and name for each. OpenAlex's numbers end near 14,500.
+THEME_TOPICS = {
+    "code": (900001, "Compliance and Rule Checking"),
+    "scan": (900002, "Scan-to-BIM and Progress Tracking"),
+    "offsite": (900003, "Prefabrication and Industrialized Building"),
+    "lean": (900004, "Last Planner, Takt and Flow"),
 }
 
 # OpenAlex source id -> stream for a paper that no topic or title rule places
@@ -123,6 +185,17 @@ JOURNALS = {
     139192911: "tunnel",   # Tunnelling and Underground Space Technology
 }
 
+# Journals that are partly about construction -> (stream, title rule).
+# Advanced Engineering Informatics also covers factories and machines, where
+# "construction" usually means building a knowledge graph.
+BROAD_JOURNALS = {
+    112141509: ("bim", WORKS + (
+        r"|\b(bims?|ifc|aec|civil engineering|built environment|buildings|building (design|energy|models?|performance|structures?|envelopes?|projects?)"
+        r"|infrastructures?|bridges?|tunnel(s|l?ing)?|shield (machines?|tunnel\w*)|highways?|pavements?|railways?|concrete|excavat\w*|cranes?"
+        r"|scaffold\w*|dams?|sewers?|construction (activit(y|ies)|work|works|process(es)?|operations?|progress|engineering|materials?|waste|cost"
+        r"|documents?|specifications?|planning|quality|plans?|tasks?|vehicles?|scenes?|monitoring|resources?|phase|stage)|in construction)\b")),
+}
+
 # Where a paper found by journal or phrase goes when none of its own topics is
 # on the map. The first rule its title matches wins.
 TITLE_AREAS = [
@@ -141,7 +214,7 @@ DEFAULT_AREA = "pm"
 def area_topics():
     """area key -> its topics, whole ones first. The first one is the area's own:
     it takes the papers that no topic of theirs places."""
-    return {k: TOPICS.get(k, []) + list(BROAD.get(k, {})) for k in AREAS}
+    return {k: [THEME_TOPICS[k][0]] if k in THEMES else TOPICS.get(k, []) + list(BROAD.get(k, {})) for k in AREAS}
 
 
 def topic_area():
@@ -152,6 +225,24 @@ def topic_area():
 def groups():
     return [{"key": k, "name": name, "areas": [AREA_KEYS.index(a) for a in members]}
             for k, (name, members) in GROUPS.items()]
+
+
+def theme_sql(w="w"):
+    """SQL `when ... then` for the works that THEMES claims"""
+    title = f"lower({w}.title)"
+    ids = lambda xs: ",".join(map(str, xs))
+    home = (f"{w}.topic in ({ids(TOPICS['pm'] + TOPICS['bim'])})"
+            f" or {w}.venue_id in ({ids(j for j, a in JOURNALS.items() if a in ('pm', 'bim'))})")
+    out = []
+    for k, rules in THEMES.items():
+        tests = []
+        for phrase, company, at_home in rules:
+            test = f"regexp_matches({title}, '{phrase}')"
+            if company:
+                test += f" and (regexp_matches({title}, '{company}')" + (f" or coalesce({home}, false))" if at_home else ")")
+            tests.append(f"({test})")
+        out.append(f"when ({' or '.join(tests)}) and not regexp_matches({title}, '{HERITAGE}') then {THEME_TOPICS[k][0]}")
+    return "\n        ".join(out)
 
 
 def topic_sql(w="w"):
@@ -169,11 +260,14 @@ def topic_sql(w="w"):
     broad_sql = " ".join(f"when {w}.topic in ({ids(ts)}) and regexp_matches({title}, '{rule}') then {w}.topic"
                          for rule, ts in broad.items())
     title_sql = " ".join(f"when regexp_matches({title}, '{rule}') then {own[a]}" for a, rule in TITLE_AREAS)
-    journal_sql = " ".join(f"when {w}.venue_id = {j} then {own[a]}" for j, a in JOURNALS.items())
+    partly = {j: a for j, (a, _) in BROAD_JOURNALS.items()}
+    journal_sql = " ".join(f"when {w}.venue_id = {j} then {own[a]}" for j, a in {**JOURNALS, **partly}.items())
+    partly_sql = "".join(f" or ({w}.venue_id = {j} and regexp_matches({title}, '{rule}'))" for j, (_, rule) in BROAD_JOURNALS.items())
     return f"""case
+        {theme_sql(w)}
         when {w}.topic in ({whole}) then {w}.topic
         {broad_sql}
-        when {w}.venue_id in ({ids(JOURNALS)}) or regexp_matches({title}, '{WORKS}') then coalesce(
+        when {w}.venue_id in ({ids(JOURNALS)}) or regexp_matches({title}, '{WORKS}'){partly_sql} then coalesce(
           list_filter({w}.topics, lambda t: list_contains([{every}], t))[1],
           case {title_sql} {journal_sql} else {own[DEFAULT_AREA]} end)
       end"""
@@ -183,4 +277,6 @@ _all = [t for t, _ in topic_area()]
 assert len(_all) == len(set(_all)), "topic mapped to two areas"
 assert sorted(a for _, members in GROUPS.values() for a in members) == sorted(AREAS), "every area needs exactly one group"
 assert all(area_topics().values()), "every area needs a topic"
-assert set(JOURNALS.values()) | {a for a, _ in TITLE_AREAS} | {DEFAULT_AREA} <= set(AREAS)
+assert set(THEMES) == set(THEME_TOPICS)
+assert not set(THEMES) & (set(TOPICS) | set(BROAD)), "a stream is found by title or by topic, not both"
+assert set(JOURNALS.values()) | {a for a, _ in BROAD_JOURNALS.values()} | {a for a, _ in TITLE_AREAS} | {DEFAULT_AREA} <= set(AREAS)

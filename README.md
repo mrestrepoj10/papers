@@ -2,7 +2,7 @@
 
 A fork of [bddicken/papers](https://github.com/bddicken/papers) that adds a map of civil engineering construction and opens on it. The app, the pipeline and the other maps are Ben Dicken's work.
 
-The map has 16 streams in eight groups: projects and contracts, BIM and digital, AI and automation, safety and failures, ground and tunnels, concrete and reuse, roads and dams, and inspection and monitoring. Construction is spread across OpenAlex's categories, so papers are picked by topic, by journal and by phrases in the title. The choices are in [pipeline/construction.py](pipeline/construction.py), ready to edit.
+The map has 20 streams in eight groups: projects and contracts, BIM and digital, automation and offsite, safety and failures, ground and tunnels, concrete and reuse, roads and dams, and inspection and monitoring. Construction is spread across OpenAlex's categories, so papers are picked by topic, by journal and by phrases in the title. Four streams have no OpenAlex topic at all and are found by title: lean and production planning, automated code checking, reality capture, and offsite construction. The choices are in [pipeline/construction.py](pipeline/construction.py), ready to edit.
 
 There is no finished download of this map yet. Build it from the public OpenAlex data, with Python 3.9+, [Bun](https://bun.sh/) and about 100 GB free.
 
@@ -11,7 +11,7 @@ There is no finished download of this map yet. Build it from the public OpenAlex
 ./start.sh      # http://localhost:4600
 ```
 
-To look at it first, make a preview from about ten thousand of the most cited papers. It takes a few minutes and needs no account. Citations are counted only between the papers in the preview, so they are far below the real counts.
+To look at it first, make a preview from about fifteen thousand of the most cited papers. It takes a few minutes and needs no account. Citations are counted only between the papers in the preview, so they are far below the real counts.
 
 ```sh
 python3 -m venv .venv && .venv/bin/python -m pip install -r pipeline/requirements.txt

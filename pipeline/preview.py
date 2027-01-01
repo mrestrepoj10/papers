@@ -1,8 +1,8 @@
 """A small construction map from the OpenAlex API, to look at without the full build.
 
 Takes the most cited works of each stream, all time and since 2022, by the same
-rules as the full map (construction.py). That is some ten thousand real papers,
-a few minutes and under 200 API requests. No account or key is needed.
+rules as the full map (construction.py). That is some fifteen thousand real papers,
+a few minutes and under 300 API requests. No account or key is needed.
 
 Citations are counted only between the papers in the preview, so the counts are
 far below the real ones. The full build counts citations from all of OpenAlex.
@@ -39,6 +39,17 @@ LABEL = construction.LABEL + " (preview)"
 SELECT = ("id,doi,title,publication_date,publication_year,language,type,authorships,primary_topic,topics,"
           "primary_location,best_oa_location,is_retracted,is_paratext,referenced_works,cited_by_count,fwci")
 RECENT = "from_publication_date:2022-01-01"
+# Title searches that cover THEMES. They fetch too much; the rules there choose.
+THEME_SEARCHES = [
+    '"prefabricated construction"|"offsite construction"|"modular construction"',
+    '"prefabricated buildings"|"modular buildings"|"industrialized construction"',
+    '"lean construction"|"last planner"|"takt planning"',
+    '"line of balance"|"lookahead planning"|"location-based scheduling"',
+    '"compliance checking"|"rule checking"|"code checking"',
+    '"building codes"|"building regulations"|"building permit"',
+    '"scan-to-BIM"|"construction progress"|"progress monitoring"',
+    '"as-built"|"point cloud"|"laser scanning",primary_topic.id:T11006',
+]
 
 
 def get(path, **query):
@@ -68,8 +79,13 @@ def requests():
         for t in topics:
             yield f"primary_topic.id:T{t},title.search:construction", 2
             yield f"primary_topic.id:T{t},title.search:construction,{RECENT}", 1
+    for words in THEME_SEARCHES:
+        yield f"title.search:{words}", 5
+        yield f"title.search:{words},{RECENT}", 3
     for j in construction.JOURNALS:
         yield f"primary_location.source.id:S{j}", 2
+    for j in construction.BROAD_JOURNALS:
+        yield f"primary_location.source.id:S{j},title.search:construction|building|infrastructure|BIM", 4
 
 
 def tail(url, n=22):
@@ -112,7 +128,8 @@ def write(rows, schema, path):
 
 def mirror(raw):
     """The same files as the full mirror has, with only these papers in them."""
-    ids = "|".join(f"T{t}" for t, _ in construction.topic_area())
+    made_up = {t for t, _ in construction.THEME_TOPICS.values()}     # corpus.py adds these
+    ids = "|".join(f"T{t}" for t, _ in construction.topic_area() if t not in made_up)
     topics = get("topics", filter=f"openalex:{ids}", **{"per-page": "100"})["results"]
     keep = ("id", "display_name", "subfield", "field", "updated_date")
     (raw / "taxonomy" / "topics").mkdir(parents=True)

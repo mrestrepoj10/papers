@@ -6,7 +6,8 @@ import duckdb
 import construction as c
 
 OFF_MAP = 11111      # a topic the map does not have
-JCEM, AUTOMATION = 2764777209, 172073041
+BIM = 11006          # "BIM and Construction Integration", where OpenAlex puts most of the THEMES
+JCEM, AUTOMATION, INFORMATICS = 2764777209, 172073041, 112141509
 
 
 def file_under(title, topic=OFF_MAP, topics=(), venue=None):
@@ -45,6 +46,50 @@ class Construction(unittest.TestCase):
         self.assertEqual(file_under("Detecting rebar", venue=JCEM), "pm")
         # one of the paper's other topics is a better guide than the journal
         self.assertEqual(file_under("Detecting rebar", topics=[OFF_MAP, 11606], venue=JCEM), "insp")
+
+    def test_themes_come_before_topics(self):
+        # real titles, with the topic OpenAlex gives them
+        for area, titles in {
+            "offsite": ["Critical review of the research on the management of prefabricated construction",
+                        "Design in Modular Construction", "Life cycle performance of modular buildings: A critical review",
+                        "Leading UK housebuilders' utilization of offsite construction methods",
+                        "Application of Modular Construction in High-Rise Buildings"],
+            "lean": ["What Is Lean Construction", "Work-flow planning with location-based scheduling and 4D CAD",
+                     "Building information modelling based Last Planner System tool"],
+            "code": ["Automatic rule-based checking of building designs", "Classification of rules for automated BIM rule checking development",
+                     "Automated code compliance checking based on BIM and knowledge graph"],
+            "scan": ["The value of integrating Scan-to-BIM and Scan-vs-BIM techniques", "Methods for automatically modeling and representing as-built BIMs",
+                     "Computer vision-based construction progress monitoring"],
+            "bim": ["Building Information Modeling (BIM): Trends, Benefits, Risks, and Challenges for the AEC Industry"],
+        }.items():
+            for title in titles:
+                self.assertEqual(file_under(title, BIM), area, title)
+        self.assertEqual(file_under("Lookahead Planning: The Missing Link in Production Control", 10395), "lean")
+        self.assertEqual(file_under("Causes of delay in large construction projects", 10395), "pm")
+
+    def test_themes_find_work_filed_elsewhere(self):
+        self.assertEqual(file_under("Challenges in Line-of-Balance Scheduling"), "lean")
+        self.assertEqual(file_under("Semantic Text Classification for Supporting Automated Compliance Checking in Construction"), "code")
+        self.assertEqual(file_under("Automated Construction Progress Measurement Using a 4D Building Information Model and 3D Data"), "scan")
+        self.assertEqual(file_under("Inter-module connections in multi-story modular buildings"), "offsite")
+
+    def test_themes_leave_other_fields_out(self):
+        for title in ["Modular Construction of Time-Delay Neural Networks for Speech Recognition",
+                      "Porphyrin building blocks for modular construction of bioorganic model systems",
+                      "Modular construction of unramified p-extensions", "Modular Construction of Early Ediacaran Complex Life Forms",
+                      "Camel single-domain antibodies as modular building units in bispecific constructs",
+                      "Efficient Compliance Checking Using BPMN-Q and Temporal Logic",
+                      "NLP-Based Automated Compliance Checking of Data Processing Agreements against GDPR",
+                      "Progress Monitoring Measures in Mathematics: A Review of the Literature",
+                      "Lookahead Planning and Latent Learning in a Classifier System", "Lean mass and bone density in older adults",
+                      "As-built microstructure of laser powder bed fusion Ti-6Al-4V",
+                      "A Scan-to-BIM Methodology Applied to Heritage Buildings"]:
+            self.assertIsNone(file_under(title), title)
+
+    def test_broad_journal_needs_a_construction_title(self):
+        self.assertEqual(file_under("Big Data in the construction industry: A review", venue=INFORMATICS), "bim")
+        self.assertEqual(file_under("Deep learning for excavator activity recognition", venue=INFORMATICS), "ai")
+        self.assertIsNone(file_under("Construction of a knowledge graph for machine tool maintenance", venue=INFORMATICS))
 
     def test_short_names_fit(self):
         for _, short in c.AREAS.values():

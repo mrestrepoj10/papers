@@ -253,6 +253,7 @@ def main():
     curated = importlib.import_module(args.curated) if args.curated else None
     if curated:
         topic_area = curated.topic_area()
+        con.executemany("insert into topics (topic, name) values (?, ?)", list(curated.THEME_TOPICS.values()))
         known = {t for (t,) in con.execute("select topic from topics").fetchall()}
         lost = sorted({t for t, _ in topic_area} - known)
         if lost:
