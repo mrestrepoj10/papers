@@ -57,16 +57,17 @@ AREAS = {
 }
 AREA_KEYS = list(AREAS)
 
-# Eight colour groups, as on the computer science map (see areas.py)
+# The five main streams: what the legend shows and what the map is labelled by from
+# afar. The 21 streams above are named inside them once you zoom in. The choice
+# follows the citations: about half of the links that leave a stream stay inside its
+# main stream, against 30% for the eight groups used before. Each is a run of
+# neighbours on the built map, so regroup.py can apply it without moving a paper.
 GROUPS = {
-    "projects": ("Projects & Contracts", ["pm", "capital", "lean", "ppp", "cost"]),
-    "digital": ("BIM & Digital", ["bim", "code", "scan"]),
-    "automation": ("Automation & Offsite", ["ai", "print", "offsite"]),
-    "safety": ("Safety & Failures", ["safe", "fail"]),
-    "ground": ("Ground & Tunnels", ["ground", "tunnel"]),
-    "concrete": ("Concrete & Reuse", ["durab", "waste"]),
-    "works": ("Roads & Dams", ["road", "dam"]),
-    "assets": ("Inspection & Monitoring", ["insp", "shm"]),
+    "projects": ("Projects & Safety", ["pm", "capital", "lean", "ppp", "cost", "safe", "fail"]),
+    "digital": ("BIM, AI & Offsite", ["bim", "code", "scan", "ai", "offsite"]),
+    "concrete": ("Concrete & Materials", ["print", "waste", "durab"]),
+    "roads": ("Roads & Bridges", ["road", "shm", "insp"]),
+    "ground": ("Ground, Tunnels & Dams", ["ground", "tunnel", "dam"]),
 }
 
 # OpenAlex topics taken whole

@@ -2,7 +2,7 @@
 
 A fork of [bddicken/papers](https://github.com/bddicken/papers) that adds a map of civil engineering construction and opens on it. The app, the pipeline and the other maps are Ben Dicken's work.
 
-The map has 21 streams in eight groups: projects and contracts, BIM and digital, automation and offsite, safety and failures, ground and tunnels, concrete and reuse, roads and dams, and inspection and monitoring. Construction is spread across OpenAlex's categories, so papers are picked by topic, by journal and by phrases in the title. Five streams have no OpenAlex topic at all and are found by title: capital projects in every sector that builds, lean and production planning, automated code checking, reality capture, and offsite construction. The choices are in [pipeline/construction.py](pipeline/construction.py), ready to edit.
+The map has five main streams: projects and safety; BIM, AI and offsite; concrete and materials; roads and bridges; and ground, tunnels and dams. Zoom in, or show one of them alone, to see the 21 streams they are made of. Construction is spread across OpenAlex's categories, so papers are picked by topic, by journal and by phrases in the title. Five streams have no OpenAlex topic at all and are found by title: capital projects in every sector that builds, lean and production planning, automated code checking, reality capture, and offsite construction. The choices are in [pipeline/construction.py](pipeline/construction.py), ready to edit.
 
 There is no finished download of this map yet. Build it from the public OpenAlex data, with Python 3.9+, [Bun](https://bun.sh/) and about 100 GB free.
 

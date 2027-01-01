@@ -55,6 +55,10 @@ export interface LensAxis {
 }
 const CAPTION: Partial<Record<LensId, string>> = { cites: "citations", now: "citations, last 3 years", life: "how far into its life half its citations came" };
 
+/** Whether the map is read by its colour groups: it has more streams than computer science's 18, seen from afar, with more than one group shown. */
+const namedByGroup = (bands: Bands, zoom: number, mask: number) =>
+  bands.areas.length > 18 && zoom < 2.4 && new Set(bands.areas.filter((a) => (mask >> a.slot) & 1).map((a) => a.slot)).size > 1;
+
 const short = (n: number) =>
   n < 1000 ? String(Math.round(n)) : n < 1_000_000 ? (n / 1000).toFixed(n < 10_000 && n % 1000 ? 1 : 0).replace(/\.0$/, "") + "K" : (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
 
@@ -550,13 +554,13 @@ export function drawOverlay(
       ctx.textAlign = "center";
       ctx.letterSpacing = "0px";
     };
-    // A map with dozens of streams would turn into a fence of names: from afar
-    // it is labelled by its eight colour groups (the legend's names), and the
-    // individual streams get their names once you zoom in.
+    // A map with many streams would turn into a fence of names: from afar it is
+    // labelled by its colour groups (the legend's names), and the individual
+    // streams get their names once you zoom in or show one group alone.
     const shown = bands.areas.filter((a) => (o.mask >> a.slot) & 1);
     if (!o.names) {
       // the reader has put the names of the fields away
-    } else if (bands.areas.length > 24 && o.zoom < 2.4) {
+    } else if (namedByGroup(bands, o.zoom, o.mask)) {
       const groups = bands.groups.flatMap((g) => {
         const members = shown.filter((a) => a.slot === g.slot).sort((p, q) => p.rank - q.rank);
         return members.length ? [{ name: g.name, lo: members[0].lo, hi: members[members.length - 1].hi, weight: members.reduce((n, a) => n + a.papers, 0) }] : [];
@@ -801,7 +805,7 @@ export function drawOverlay(
     ctx.textAlign = "left";
   }
   if (o.lens) for (const ax of o.lens.axes) drawLensAxis(ctx, view, theme, ax, o.lens.top, o.lens.axes.length === 1 ? o.lens.cursorX : null, o.obstacles, halo);
-  if (o.axis) drawAxisReadout(ctx, view, theme, bands, o.axis, o.zoom, halo);
+  if (o.axis) drawAxisReadout(ctx, view, theme, bands, o.axis, o.zoom, o.mask, halo);
   return animating;
 }
 
@@ -888,6 +892,7 @@ function drawAxisReadout(
   bands: Bands | null,
   axis: NonNullable<Parameters<typeof drawOverlay>[4]["axis"]>,
   zoom: number,
+  mask: number,
   halo: (text: string, x: number, y: number, fill: string, alpha?: number, width?: number) => void,
 ) {
   const { w, h } = view;
@@ -992,7 +997,7 @@ function drawAxisReadout(
   if (!bands) return;
   // what share of the year each stream holds; a crowded map is read by its colour groups
   const spans: { lo: number; hi: number }[] = [];
-  if (bands.areas.length > 24 && zoom < 2.4) {
+  if (namedByGroup(bands, zoom, mask)) {
     for (const g of bands.groups) {
       const members = bands.areas.filter((a) => a.slot === g.slot).sort((p, q) => p.rank - q.rank);
       if (members.length) spans.push({ lo: edgeAt(members[0].lo, view, wy), hi: edgeAt(members[members.length - 1].hi, view, wy) });

@@ -4,6 +4,7 @@ import unittest
 import duckdb
 
 import construction as c
+from regroup import regroup
 
 OFF_MAP = 11111      # a topic the map does not have
 BIM = 11006          # "BIM and Construction Integration", where OpenAlex puts most of the THEMES
@@ -183,6 +184,23 @@ class Construction(unittest.TestCase):
             self.assertLessEqual(len(short), 26)     # as corpus.short_name
         for name, _ in c.GROUPS.values():
             self.assertLessEqual(len(name.replace("&", "").split()), 4)
+
+    def test_regroup_needs_neighbours(self):
+        # left to right on the map built on 2027-01-01
+        built = "fail safe ppp capital pm lean cost code bim scan offsite ai print waste durab insp shm road dam ground tunnel".split()
+        ids = {k: i for i, k in enumerate(c.AREA_KEYS)}
+        bands = {"areas": [{"id": ids[k], "key": k, "rank": r, "group": 0, "slot": 0, "papers": 1} for r, k in enumerate(built)]}
+        meta = {"areas": [{"id": i, "key": k, "name": k, "group": 0} for k, i in ids.items()]}
+        new_meta, new_bands = regroup(meta, bands, c.groups())
+        self.assertEqual([g["slot"] for g in new_meta["groups"]], list(range(len(c.GROUPS))))
+        slot = {g["id"]: g["slot"] for g in new_bands["groups"]}
+        name = {g["id"]: g["name"] for g in new_bands["groups"]}
+        for a in new_bands["areas"]:
+            self.assertEqual(a["slot"], slot[a["group"]])
+            self.assertIn(a["key"], dict(c.GROUPS.values())[name[a["group"]]])
+        with self.assertRaises(ValueError):
+            regroup(meta, bands, [{"key": "x", "name": "X", "areas": [ids["fail"], ids["tunnel"]]},
+                                  {"key": "y", "name": "Y", "areas": [i for k, i in ids.items() if k not in ("fail", "tunnel")]}])
 
 
 if __name__ == "__main__":

@@ -89,7 +89,11 @@ function Legend() {
   const toggle = (slot: number, solo: boolean) => {
     const bit = 1 << slot;
     if (solo) S.mask.value = mask === bit ? 255 : bit;
-    else S.mask.value = (mask ^ bit) & 255 || 255;
+    else {
+      // hiding the last group still shown brings all of them back
+      const next = (mask ^ bit) & 255;
+      S.mask.value = groups.some((g) => (next >> g.slot) & 1) ? next : 255;
+    }
   };
   const ramp = mode === "area" ? [] : themeOf(S.theme.value).ramps[mode];
   return (
@@ -109,7 +113,7 @@ function Legend() {
               class={`group${(mask >> g.slot) & 1 ? "" : " off"}`}
               aria-label={g.name}
               style={`--c:${S.slotColor(g.slot)}`}
-              title={`${g.name}. Click to hide or show; double-click to show only this.`}
+              title={`${g.name}: ${m.areas.filter((a) => a.group === g.id).map((a) => a.name).join(", ")}. Click to hide or show; double-click to show only this.`}
               aria-pressed={!!((mask >> g.slot) & 1)}
               onClick={(e) => toggle(g.slot, e.detail >= 2 || e.altKey)}
             >
